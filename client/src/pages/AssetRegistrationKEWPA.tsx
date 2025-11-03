@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'wouter';
 import { Button } from '@/components/ui/button';
@@ -10,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, FileText, Package, User, Building2, CheckCircle2, AlertCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { useToast } from "@/hooks/use-toast";
 
 interface AssetFormData {
   // National Classification (Kod Klasifikasi Nasional)
@@ -151,6 +150,8 @@ const AssetRegistrationKEWPA: React.FC = () => {
     }));
   };
 
+  const { toast } = useToast();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -166,7 +167,10 @@ const AssetRegistrationKEWPA: React.FC = () => {
       const missingFields = requiredFields.filter(field => !formData[field as keyof AssetFormData]);
 
       if (missingFields.length > 0) {
-        toast.error(`Sila isi medan yang diperlukan: ${missingFields.join(', ')}`);
+        toast({
+          title: "Error",
+          description: `Sila isi medan yang diperlukan: ${missingFields.join(', ')}`
+        });
         setLoading(false);
         return;
       }
@@ -196,7 +200,10 @@ const AssetRegistrationKEWPA: React.FC = () => {
 
       const result = await response.json();
 
-      toast.success(`Aset berjaya didaftarkan dengan nombor ${result.registrationNumber} menggunakan borang ${formType}`);
+      toast({
+        title: "Success",
+        description: `Aset berjaya didaftarkan dengan nombor ${result.registrationNumber} menggunakan borang ${formType}`
+      });
 
       // Navigate to asset details
       if (isFixedAsset) {
@@ -207,7 +214,10 @@ const AssetRegistrationKEWPA: React.FC = () => {
 
     } catch (error) {
       console.error('Error registering asset:', error);
-      toast.error('Gagal mendaftarkan aset. Sila cuba lagi.');
+      toast({
+        title: "Error",
+        description: 'Gagal mendaftarkan aset. Sila cuba lagi.'
+      });
     } finally {
       setLoading(false);
     }

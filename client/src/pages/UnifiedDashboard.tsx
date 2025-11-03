@@ -242,7 +242,7 @@ export default function UnifiedDashboard() {
           <div className="text-right">
             <div className="text-sm text-blue-200">Jabatan Perkhidmatan Veterinar</div>
             <div className="text-sm text-blue-200">Negeri Perak Darul Ridzuan</div>
-            <div className="text-lg font-bold text-yellow-300 mt-1">G-VET ASSET & iSTOR</div>
+            <div className="text-lg font-bold text-yellow-300 mt-1">G-VET Asset (KEW.PA) & iStor (KEW.PS)</div>
           </div>
         </div>
       </div>

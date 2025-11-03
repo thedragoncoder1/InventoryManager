@@ -16,7 +16,7 @@ localPort = 5000
 externalPort = 5000
 
 [workflows]
-runButton = "Start G-Vet System"
+runButton = "Start G-Vet Clean"
 
 [[workflows.workflow]]
 name = "Project"
@@ -82,6 +82,15 @@ args = "npm run dev"
 
 [[workflows.workflow]]
 name = "Start G-Vet System"
+author = 41504703
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+
+[[workflows.workflow]]
+name = "Start G-Vet Clean"
 author = 41504703
 mode = "sequential"
 

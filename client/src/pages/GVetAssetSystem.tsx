@@ -424,10 +424,10 @@ const GVetAssetSystem: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-blue-700">
               <Shield className="w-5 h-5" />
-              Status Sistem G-VET
+              G-VET Asset (KEW.PA) & iStor (KEW.PS) System
             </CardTitle>
             <CardDescription>
-              Integrasi penuh antara Info-T Asset, iStor, dan sistem G-VET
+              Unified Government Asset and Store Management Platform
             </CardDescription>
           </CardHeader>
           <CardContent>
