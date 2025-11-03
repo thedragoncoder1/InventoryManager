@@ -74,6 +74,9 @@ export class MemoryStorage implements IStorage {
     const newUser: User = {
       id: this.nextUserId++,
       ...user,
+      fullName: user.fullName ?? null,
+      department: user.department ?? null,
+      role: user.role ?? null,
     };
     this.users.push(newUser);
     return newUser;
@@ -110,6 +113,9 @@ export class MemoryStorage implements IStorage {
     const newItem: InventoryItem = {
       id: this.nextInventoryId++,
       ...item,
+      description: item.description ?? null,
+      quantity: item.quantity ?? 0,
+      reorderLevel: item.reorderLevel ?? null,
       status: item.status || 'active',
       createdAt: now,
       updatedAt: now,
@@ -156,6 +162,10 @@ export class MemoryStorage implements IStorage {
     const newAsset: Asset = {
       id: this.nextAssetId++,
       ...asset,
+      description: asset.description ?? null,
+      supplier: asset.supplier ?? null,
+      location: asset.location ?? null,
+      department: asset.department ?? null,
       status: asset.status || 'active',
       condition: asset.condition || 'good',
       createdAt: now,
@@ -199,6 +209,10 @@ export class MemoryStorage implements IStorage {
     const newSupplier: Supplier = {
       id: this.nextSupplierId++,
       ...supplier,
+      contactPerson: supplier.contactPerson ?? null,
+      phone: supplier.phone ?? null,
+      email: supplier.email ?? null,
+      address: supplier.address ?? null,
       createdAt: now,
       updatedAt: now,
     };
@@ -245,6 +259,9 @@ export class MemoryStorage implements IStorage {
     const newMovement: AssetMovement = {
       id: this.nextMovementId++,
       ...movement,
+      approvedBy: movement.approvedBy ?? null,
+      expectedReturnDate: movement.expectedReturnDate ?? null,
+      notes: movement.notes ?? null,
       status: movement.status || 'pending',
       requestDate: movement.requestDate || new Date(),
       approvalDate: null,
