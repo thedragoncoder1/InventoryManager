@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -107,19 +106,19 @@ export default function GVetSystemConnector() {
 
   const handleConnectAll = async () => {
     setIsConnecting(true);
-    
+
     // Simulate connection process
     try {
       setSystems(prev => prev.map(system => ({ ...system, status: 'connecting' })));
-      
+
       await new Promise(resolve => setTimeout(resolve, 2000));
-      
+
       setSystems(prev => prev.map(system => ({ 
         ...system, 
         status: 'connected',
         lastSync: new Date().toLocaleTimeString()
       })));
-      
+
       toast({
         title: "G-VET Systems Connected",
         description: "All systems are now connected and synchronized",
@@ -128,7 +127,7 @@ export default function GVetSystemConnector() {
       setSystems(prev => prev.map(system => ({ ...system, status: 'error' })));
       toast({
         title: "Connection Error",
-        description: "Failed to connect to G-VET systems",
+        description: "Failed to connect to G-Vet systems",
         variant: "destructive",
       });
     } finally {
@@ -141,13 +140,13 @@ export default function GVetSystemConnector() {
       title: "Testing Connection",
       description: `Testing connectivity to ${systemName}`,
     });
-    
+
     setSystems(prev => prev.map(system => 
       system.name === systemName 
         ? { ...system, status: 'connecting' }
         : system
     ));
-    
+
     setTimeout(() => {
       setSystems(prev => prev.map(system => 
         system.name === systemName 
@@ -167,9 +166,9 @@ export default function GVetSystemConnector() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-indigo-800">G-VET System Integration Hub</CardTitle>
+              <CardTitle className="text-indigo-800">G-Vet Asset and iStor Integration Hub</CardTitle>
               <CardDescription className="text-indigo-600">
-                Centralized connectivity management for Info-T Asset, iStor, and G-VET systems
+                Centralized connectivity management for Info-T Asset, iStor, and G-Vet systems
               </CardDescription>
             </div>
             <div className="text-right">
@@ -197,7 +196,7 @@ export default function GVetSystemConnector() {
                 </span>
               </div>
             </div>
-            
+
             <div className="flex gap-3">
               <Button 
                 onClick={handleConnectAll}
@@ -248,7 +247,7 @@ export default function GVetSystemConnector() {
             <CardContent>
               <div className="space-y-3">
                 <p className="text-sm text-gray-600">{system.description}</p>
-                
+
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-gray-500">Last Sync:</span>
@@ -259,7 +258,7 @@ export default function GVetSystemConnector() {
                     <p className="font-medium">{system.dataCount.toLocaleString()}</p>
                   </div>
                 </div>
-                
+
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -280,9 +279,9 @@ export default function GVetSystemConnector() {
       {connectedSystems === totalSystems ? (
         <Alert className="border-green-200 bg-green-50">
           <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertTitle className="text-green-800">All G-VET Systems Connected</AlertTitle>
+          <AlertTitle className="text-green-800">All G-Vet Systems Connected</AlertTitle>
           <AlertDescription className="text-green-700">
-            Info-T Asset system, iStor inventory system, and all G-VET components are successfully integrated and operational.
+            Info-T Asset system, iStor inventory system, and all G-Vet components are successfully integrated and operational.
           </AlertDescription>
         </Alert>
       ) : (
@@ -290,7 +289,7 @@ export default function GVetSystemConnector() {
           <AlertCircle className="h-4 w-4 text-orange-600" />
           <AlertTitle className="text-orange-800">System Integration Check Required</AlertTitle>
           <AlertDescription className="text-orange-700">
-            Some G-VET systems may require attention. Please check connectivity status and resolve any issues.
+            Some G-Vet systems may require attention. Please check connectivity status and resolve any issues.
           </AlertDescription>
         </Alert>
       )}

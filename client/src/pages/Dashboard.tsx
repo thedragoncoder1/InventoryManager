@@ -155,7 +155,7 @@ export default function Dashboard() {
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
             <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              G-Vet Asset & Store Management
+              G-Vet Asset and iStor Management
             </h1>
             <p className="text-slate-600 dark:text-slate-300 mt-1">
               Malaysian Government Compliance Dashboard • KEW.PA & KEW.PS Frameworks

@@ -163,7 +163,7 @@ export default function Login({ onLogin }: LoginProps) {
             <Building2 className="h-10 w-10 text-white" />
           </div>
           <CardTitle className="text-2xl font-bold bg-gradient-to-r from-blue-800 to-green-700 bg-clip-text text-transparent mb-2">
-            G-VET ASSET & iSTOR SYSTEM
+            G-Vet Asset and iStor SYSTEM
           </CardTitle>
           <CardDescription className="text-gray-700 text-sm">
             <div className="space-y-1">

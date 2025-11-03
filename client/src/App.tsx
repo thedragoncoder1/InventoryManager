@@ -174,7 +174,7 @@ function App() {
                   <div className="container mx-auto px-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
                       <div>
-                        <h3 className="font-semibold mb-2 text-blue-300">G-VET ASSET & iSTOR SYSTEM</h3>
+                        <h3 className="font-semibold mb-2 text-blue-300">G-Vet Asset and iStor SYSTEM</h3>
                         <p className="text-slate-300">Sistem Pengurusan Aset & Stor Kerajaan</p>
                         <p className="text-slate-300">KEW.PA • KEW.PS • Info-T</p>
                       </div>

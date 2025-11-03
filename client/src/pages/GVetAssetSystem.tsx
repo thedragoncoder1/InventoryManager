@@ -100,7 +100,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onLogin }) => {
           <div className="mx-auto mb-4 w-20 h-20 bg-gradient-to-br from-blue-600 to-green-600 rounded-full flex items-center justify-center">
             <Building2 className="text-white w-10 h-10" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-800">G-VET ASSET & iSTOR</h1>
+          <h1 className="text-2xl font-bold text-gray-800">G-Vet Asset and iStor</h1>
           <p className="text-gray-600">Premium Government Portal</p>
           <div className="w-full h-2 bg-gradient-to-r from-red-500 via-white to-blue-800 rounded mt-2"></div>
         </div>
@@ -206,7 +206,7 @@ const GVetAssetSystem: React.FC = () => {
 
     toast({
       title: "Login Berjaya",
-      description: `Selamat datang ke G-VET Asset & iSTOR System`,
+      description: `Selamat datang ke G-Vet Asset and iStor System`,
     });
   };
 
@@ -265,7 +265,7 @@ const GVetAssetSystem: React.FC = () => {
                 <Building2 className="text-white w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-gray-900">G-VET ASSET & iSTOR</h1>
+                <h1 className="text-xl font-bold text-gray-900">G-Vet Asset and iStor</h1>
                 <p className="text-sm text-gray-500">{user.department} - Premium Portal</p>
               </div>
             </div>
@@ -539,7 +539,7 @@ const GVetAssetSystem: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-sm">© 2024 G-VET Asset & iSTOR System - Kerajaan Malaysia</p>
+              <p className="text-sm">© 2024 G-Vet Asset and iStor System - Kerajaan Malaysia</p>
               <p className="text-xs text-gray-400">Semua Hak Terpelihara | Versi 2.0</p>
             </div>
             <div className="flex items-center space-x-4">
