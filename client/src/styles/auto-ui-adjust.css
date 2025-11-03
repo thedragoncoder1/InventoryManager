@@ -1,0 +1,299 @@
+/* Auto UI Adjust Styles */
+
+/* CSS Custom Properties for Auto Adjustments */
+:root {
+  --auto-spacing: 16px;
+  --auto-font-size: 14px;
+  --auto-layout-mode: comfortable;
+  --auto-navigation-style: sidebar;
+  --auto-density: medium;
+  --auto-animation-duration: 0.3s;
+  --auto-blur-amount: 8px;
+}
+
+/* Auto Layout Modes */
+.auto-layout-compact {
+  --auto-spacing: calc(var(--auto-spacing) * 0.75);
+  --auto-font-size: calc(var(--auto-font-size) * 0.95);
+}
+
+.auto-layout-comfortable {
+  --auto-spacing: var(--auto-spacing);
+  --auto-font-size: var(--auto-font-size);
+}
+
+.auto-layout-spacious {
+  --auto-spacing: calc(var(--auto-spacing) * 1.5);
+  --auto-font-size: calc(var(--auto-font-size) * 1.1);
+}
+
+/* Auto Density Adjustments */
+.auto-density-high {
+  --component-padding: calc(var(--auto-spacing) * 0.5);
+  --component-gap: calc(var(--auto-spacing) * 0.25);
+  --button-height: 32px;
+  --input-height: 32px;
+}
+
+.auto-density-medium {
+  --component-padding: var(--auto-spacing);
+  --component-gap: calc(var(--auto-spacing) * 0.5);
+  --button-height: 40px;
+  --input-height: 40px;
+}
+
+.auto-density-low {
+  --component-padding: calc(var(--auto-spacing) * 1.5);
+  --component-gap: var(--auto-spacing);
+  --button-height: 48px;
+  --input-height: 48px;
+}
+
+/* Auto Navigation Styles */
+.auto-navigation-sidebar {
+  grid-template-columns: 280px 1fr;
+}
+
+.auto-navigation-topbar {
+  grid-template-rows: auto 1fr;
+}
+
+.auto-navigation-bottom {
+  grid-template-rows: 1fr auto;
+}
+
+.auto-navigation-collapsed {
+  grid-template-columns: 60px 1fr;
+}
+
+/* Responsive Auto Adjustments */
+@media (max-width: 768px) {
+  :root {
+    --auto-spacing: 8px;
+    --auto-font-size: 14px;
+    --auto-animation-duration: 0.2s;
+    --auto-blur-amount: 2px;
+  }
+  
+  .auto-mobile-stack {
+    flex-direction: column !important;
+  }
+  
+  .auto-mobile-full-width {
+    width: 100% !important;
+  }
+  
+  .auto-mobile-hide {
+    display: none !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  :root {
+    --auto-spacing: 12px;
+    --auto-font-size: 14px;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1920px) {
+  :root {
+    --auto-spacing: 16px;
+    --auto-font-size: 14px;
+  }
+}
+
+@media (min-width: 1921px) {
+  :root {
+    --auto-spacing: 24px;
+    --auto-font-size: 16px;
+  }
+}
+
+/* Auto Font Size Application */
+.auto-font-size {
+  font-size: var(--auto-font-size) !important;
+}
+
+.auto-font-size-lg {
+  font-size: calc(var(--auto-font-size) * 1.125) !important;
+}
+
+.auto-font-size-xl {
+  font-size: calc(var(--auto-font-size) * 1.25) !important;
+}
+
+.auto-font-size-2xl {
+  font-size: calc(var(--auto-font-size) * 1.5) !important;
+}
+
+/* Auto Spacing Application */
+.auto-spacing {
+  gap: var(--auto-spacing) !important;
+}
+
+.auto-spacing-sm {
+  gap: calc(var(--auto-spacing) * 0.5) !important;
+}
+
+.auto-spacing-lg {
+  gap: calc(var(--auto-spacing) * 1.5) !important;
+}
+
+.auto-padding {
+  padding: var(--auto-spacing) !important;
+}
+
+.auto-margin {
+  margin: var(--auto-spacing) !important;
+}
+
+/* Auto Performance Optimizations */
+.auto-performance-optimized * {
+  will-change: auto;
+  transform: translateZ(0);
+}
+
+.auto-performance-optimized .auto-animate {
+  transition-duration: var(--auto-animation-duration);
+}
+
+.auto-performance-optimized .auto-blur {
+  backdrop-filter: blur(var(--auto-blur-amount));
+}
+
+/* High Contrast Mode */
+.high-contrast {
+  --color-text: #000000;
+  --color-background: #ffffff;
+  --color-border: #000000;
+  --color-primary: #0000ff;
+  --color-secondary: #000000;
+}
+
+.high-contrast * {
+  color: var(--color-text) !important;
+  background-color: var(--color-background) !important;
+  border-color: var(--color-border) !important;
+}
+
+.high-contrast .text-primary {
+  color: var(--color-primary) !important;
+}
+
+.high-contrast .bg-primary {
+  background-color: var(--color-primary) !important;
+  color: var(--color-background) !important;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Auto Component Adjustments */
+.auto-card {
+  padding: var(--component-padding, var(--auto-spacing));
+  gap: var(--component-gap, calc(var(--auto-spacing) * 0.5));
+}
+
+.auto-button {
+  height: var(--button-height, 40px);
+  padding: 0 var(--auto-spacing);
+  font-size: var(--auto-font-size);
+}
+
+.auto-input {
+  height: var(--input-height, 40px);
+  padding: 0 var(--auto-spacing);
+  font-size: var(--auto-font-size);
+}
+
+.auto-grid {
+  gap: var(--auto-spacing);
+}
+
+.auto-flex {
+  gap: var(--auto-spacing);
+}
+
+/* Orientation Specific Styles */
+@media (orientation: portrait) {
+  .auto-portrait-stack {
+    flex-direction: column !important;
+  }
+  
+  .auto-portrait-center {
+    align-items: center !important;
+  }
+}
+
+@media (orientation: landscape) {
+  .auto-landscape-row {
+    flex-direction: row !important;
+  }
+  
+  .auto-landscape-spread {
+    justify-content: space-between !important;
+  }
+}
+
+/* Auto Touch Target Sizing */
+@media (pointer: coarse) {
+  .auto-button,
+  .auto-input,
+  .auto-select,
+  .auto-link {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Auto Loading States */
+.auto-loading-skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: auto-loading var(--auto-animation-duration) infinite;
+}
+
+@keyframes auto-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Auto Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --auto-text-color: #ffffff;
+    --auto-bg-color: #000000;
+    --auto-border-color: #333333;
+  }
+}
+
+/* Auto Print Styles */
+@media print {
+  .auto-print-hide {
+    display: none !important;
+  }
+  
+  .auto-print-full-width {
+    width: 100% !important;
+  }
+  
+  * {
+    color: black !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,0 +1,327 @@
+/* Info-T (JPVPK) Theme - Professional Government System Design */
+
+:root {
+  /* Info-T (JPVPK) Brand Colors */
+  --itras-primary: 59 130 246; /* Blue 500 */
+  --itras-primary-dark: 29 78 216; /* Blue 700 */
+  --itras-secondary: 16 185 129; /* Emerald 500 */
+  --itras-secondary-dark: 5 150 105; /* Emerald 600 */
+  --itras-accent: 245 158 11; /* Amber 500 */
+  --itras-accent-dark: 217 119 6; /* Amber 600 */
+  
+  /* Malaysian Government Official Colors */
+  --gov-red: 220 38 127; /* Official government red */
+  --gov-blue: 29 78 216; /* Official government blue */
+  --gov-gold: 245 158 11; /* Official government gold */
+  
+  /* Status Colors */
+  --status-success: 34 197 94; /* Green 500 */
+  --status-warning: 245 158 11; /* Amber 500 */
+  --status-error: 239 68 68; /* Red 500 */
+  --status-info: 59 130 246; /* Blue 500 */
+  
+  /* Compliance Badge Colors */
+  --kew-pa-color: 59 130 246; /* Blue for KEW.PA */
+  --kew-ps-color: 16 185 129; /* Emerald for KEW.PS */
+  --info-t-color: 245 158 11; /* Amber for Info-T integration */
+  
+  /* Semantic Colors */
+  --priority-high: 239 68 68; /* Red 500 */
+  --priority-medium: 245 158 11; /* Amber 500 */
+  --priority-low: 34 197 94; /* Green 500 */
+}
+
+/* Info-T (JPVPK) Brand Gradients */
+.itras-gradient-primary {
+  background: linear-gradient(135deg, rgb(var(--itras-primary)) 0%, rgb(var(--itras-secondary)) 100%);
+}
+
+.itras-gradient-header {
+  background: linear-gradient(135deg, 
+    rgb(var(--itras-primary-dark)) 0%, 
+    rgb(var(--itras-primary)) 35%, 
+    rgb(var(--itras-secondary)) 100%);
+}
+
+.itras-gradient-card {
+  background: linear-gradient(145deg, 
+    rgba(255, 255, 255, 0.95) 0%, 
+    rgba(255, 255, 255, 0.85) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* KEW Framework Specific Styling */
+.kew-pa-badge {
+  background: linear-gradient(135deg, rgb(var(--kew-pa-color)) 0%, rgb(29 78 216) 100%);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.kew-ps-badge {
+  background: linear-gradient(135deg, rgb(var(--kew-ps-color)) 0%, rgb(5 150 105) 100%);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.info-t-badge {
+  background: linear-gradient(135deg, rgb(var(--info-t-color)) 0%, rgb(217 119 6) 100%);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+/* Government Compliance Indicators */
+.compliance-indicator {
+  position: relative;
+  overflow: hidden;
+}
+
+.compliance-indicator::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, 
+    rgb(var(--kew-pa-color)) 0%, 
+    rgb(var(--kew-pa-color)) 50%, 
+    rgb(var(--kew-ps-color)) 50%, 
+    rgb(var(--kew-ps-color)) 100%);
+}
+
+/* Professional Status Badges */
+.status-completed {
+  background: rgba(var(--status-success), 0.1);
+  color: rgb(var(--status-success));
+  border: 1px solid rgba(var(--status-success), 0.2);
+}
+
+.status-pending {
+  background: rgba(var(--status-warning), 0.1);
+  color: rgb(var(--status-warning));
+  border: 1px solid rgba(var(--status-warning), 0.2);
+}
+
+.status-in-progress {
+  background: rgba(var(--status-info), 0.1);
+  color: rgb(var(--status-info));
+  border: 1px solid rgba(var(--status-info), 0.2);
+}
+
+.status-error {
+  background: rgba(var(--status-error), 0.1);
+  color: rgb(var(--status-error));
+  border: 1px solid rgba(var(--status-error), 0.2);
+}
+
+/* Priority Indicators */
+.priority-high {
+  background: rgba(var(--priority-high), 0.1);
+  color: rgb(var(--priority-high));
+  border-left: 4px solid rgb(var(--priority-high));
+}
+
+.priority-medium {
+  background: rgba(var(--priority-medium), 0.1);
+  color: rgb(var(--priority-medium));
+  border-left: 4px solid rgb(var(--priority-medium));
+}
+
+.priority-low {
+  background: rgba(var(--priority-low), 0.1);
+  color: rgb(var(--priority-low));
+  border-left: 4px solid rgb(var(--priority-low));
+}
+
+/* Info-T (JPVPK) Navigation */
+.itras-nav-active {
+  background: rgba(var(--itras-primary), 0.1);
+  color: rgb(var(--itras-primary));
+  border-right: 3px solid rgb(var(--itras-primary));
+  font-weight: 600;
+}
+
+.itras-nav-item:hover {
+  background: rgba(var(--itras-primary), 0.05);
+  transform: translateX(2px);
+  transition: all 0.2s ease-in-out;
+}
+
+/* Professional Card Styling */
+.itras-card {
+  background: white;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease-in-out;
+}
+
+.itras-card:hover {
+  border-color: rgba(var(--itras-primary), 0.2);
+  box-shadow: 
+    0 4px 6px rgba(0, 0, 0, 0.05),
+    0 10px 15px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+/* Form Styling for Government Compliance */
+.gov-form-field {
+  border: 1.5px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  transition: all 0.2s ease-in-out;
+}
+
+.gov-form-field:focus {
+  border-color: rgb(var(--itras-primary));
+  box-shadow: 0 0 0 3px rgba(var(--itras-primary), 0.1);
+  outline: none;
+}
+
+.gov-form-required::after {
+  content: '*';
+  color: rgb(var(--status-error));
+  margin-left: 4px;
+}
+
+/* Professional Button Variants */
+.btn-itras-primary {
+  background: linear-gradient(135deg, rgb(var(--itras-primary)) 0%, rgb(var(--itras-primary-dark)) 100%);
+  color: white;
+  border: none;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-itras-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(var(--itras-primary), 0.4);
+}
+
+.btn-itras-secondary {
+  background: linear-gradient(135deg, rgb(var(--itras-secondary)) 0%, rgb(var(--itras-secondary-dark)) 100%);
+  color: white;
+  border: none;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-itras-secondary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(var(--itras-secondary), 0.4);
+}
+
+/* Dashboard Metrics Styling */
+.metric-card {
+  position: relative;
+  overflow: hidden;
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease-in-out;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, 
+    rgb(var(--kew-pa-color)) 0%, 
+    rgb(var(--kew-ps-color)) 100%);
+}
+
+.metric-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 
+    0 8px 25px rgba(0, 0, 0, 0.1),
+    0 0 0 1px rgba(var(--itras-primary), 0.1);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .itras-nav-item {
+    padding: 12px 16px;
+  }
+  
+  .metric-card {
+    padding: 16px;
+  }
+  
+  .itras-gradient-header {
+    padding: 24px 16px;
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .itras-card {
+    background: rgba(31, 41, 55, 0.8);
+    border-color: rgba(75, 85, 99, 0.3);
+  }
+  
+  .metric-card {
+    background: rgba(31, 41, 55, 0.8);
+    border-color: rgba(75, 85, 99, 0.3);
+  }
+  
+  .gov-form-field {
+    background: rgba(31, 41, 55, 0.5);
+    border-color: rgba(75, 85, 99, 0.3);
+    color: #f9fafb;
+  }
+}
+
+/* Accessibility Improvements */
+.focus-visible {
+  outline: 2px solid rgb(var(--itras-primary));
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Animation Classes */
+.fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { 
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

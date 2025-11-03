@@ -4,6 +4,81 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 interface TablePaginationProps {
   currentPage: number;
   totalPages: number;
+  onPageChange: (page: number) => void;
+  itemsPerPage: number;
+  totalItems: number;
+}
+
+export function TablePagination({ 
+  currentPage, 
+  totalPages, 
+  onPageChange, 
+  itemsPerPage, 
+  totalItems 
+}: TablePaginationProps) {
+  const startItem = (currentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+
+  return (
+    <div className="flex items-center justify-between px-2 py-4">
+      <div className="text-sm text-muted-foreground">
+        Showing {startItem} to {endItem} of {totalItems} entries
+      </div>
+      <div className="flex items-center space-x-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className="btn-modern"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Previous
+        </Button>
+        
+        {Array.from({ length: totalPages }, (_, i) => i + 1)
+          .filter(page => 
+            page === 1 || 
+            page === totalPages || 
+            (page >= currentPage - 1 && page <= currentPage + 1)
+          )
+          .map((page, index, array) => {
+            const showEllipsis = index > 0 && array[index - 1] < page - 1;
+            return (
+              <div key={page} className="flex items-center">
+                {showEllipsis && (
+                  <span className="px-2 text-muted-foreground">...</span>
+                )}
+                <Button
+                  variant={currentPage === page ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => onPageChange(page)}
+                  className={`btn-modern ${currentPage === page ? 'glow' : ''}`}
+                >
+                  {page}
+                </Button>
+              </div>
+            );
+          })}
+        
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className="btn-modern"
+        >
+          Next
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface TablePaginationProps {
+  currentPage: number;
+  totalPages: number;
   totalItems: number;
   itemsPerPage: number;
   onPageChange: (page: number) => void;

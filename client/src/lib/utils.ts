@@ -1,42 +1,31 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
- 
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatCurrency(value: number | string): string {
-  const numValue = typeof value === 'string' ? parseFloat(value) : value;
-  return new Intl.NumberFormat('en-US', {
+export function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('ms-MY', {
     style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(numValue);
+    currency: 'MYR'
+  }).format(amount);
 }
 
-export function getStockStatus(quantity: number, reorderLevel?: number) {
-  const threshold = reorderLevel || 10;
-  
-  if (quantity <= 0) {
-    return { label: "Out of Stock", color: "red", variant: "destructive" };
-  } else if (quantity <= threshold) {
-    return { label: "Low Stock", color: "yellow", variant: "warning" };
-  } else {
-    return { label: "In Stock", color: "green", variant: "success" };
-  }
+export function formatDate(date: string | Date): string {
+  return new Intl.DateTimeFormat('ms-MY').format(new Date(date));
 }
 
-export function debounce<T extends (...args: any[]) => any>(
-  fn: T,
-  delay: number
-): (...args: Parameters<T>) => void {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  
-  return function(...args: Parameters<T>) {
-    if (timeoutId) clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => {
-      fn(...args);
-    }, delay);
-  };
+export function generateAssetNumber(): string {
+  const prefix = 'KEW.PA';
+  const year = new Date().getFullYear();
+  const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+  return `${prefix}/${year}/${random}`;
+}
+
+export function generateInventoryCode(): string {
+  const prefix = 'KEW.PS';
+  const year = new Date().getFullYear();
+  const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+  return `${prefix}/${year}/${random}`;
 }

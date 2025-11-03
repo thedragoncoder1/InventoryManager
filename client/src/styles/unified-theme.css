@@ -1,0 +1,713 @@
+/* Info-T (JPVPK) Unified Theme System - Complete Integration */
+/* Merging design-system.css + itras-theme.css + modern enhancements */
+
+/* ========================================
+   CORE VARIABLES AND COLOR SYSTEM
+======================================== */
+
+:root {
+  /* Malaysian Government Official Colors */
+  --gov-red: 220 38 127;
+  --gov-blue: 29 78 216;
+  --gov-gold: 245 158 11;
+  
+  /* ITRAS Pro Primary Brand Colors */
+  --itras-primary: 59 130 246; /* Blue 500 */
+  --itras-primary-dark: 29 78 216; /* Blue 700 */
+  --itras-secondary: 16 185 129; /* Emerald 500 */
+  --itras-secondary-dark: 5 150 105; /* Emerald 600 */
+  --itras-accent: 245 158 11; /* Amber 500 */
+  --itras-accent-dark: 217 119 6; /* Amber 600 */
+  
+  /* Framework-Specific Colors */
+  --kewpa-primary: #2563eb; /* Blue for Assets */
+  --kewpa-secondary: #3b82f6;
+  --kewpa-accent: #60a5fa;
+  --kewpa-light: #dbeafe;
+  --kewpa-rgb: 37 99 235;
+  
+  --kewps-primary: #10b981; /* Green for Store/Inventory */
+  --kewps-secondary: #34d399;
+  --kewps-accent: #6ee7b7;
+  --kewps-light: #d1fae5;
+  --kewps-rgb: 16 185 129;
+  
+  --infot-primary: #f59e0b; /* Amber for Integration */
+  --infot-secondary: #fbbf24;
+  --infot-accent: #fcd34d;
+  --infot-light: #fef3c7;
+  --infot-rgb: 245 158 11;
+  
+  /* Status and Semantic Colors */
+  --status-success: 34 197 94;
+  --status-warning: 245 158 11;
+  --status-error: 239 68 68;
+  --status-info: 59 130 246;
+  
+  /* Priority Colors */
+  --priority-high: 239 68 68;
+  --priority-medium: 245 158 11;
+  --priority-low: 34 197 94;
+  
+  /* Enhanced Neutral Palette */
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --gray-900: #111827;
+  
+  /* Spacing Scale */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+  
+  /* Typography Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  
+  /* Border Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+  
+  /* Enhanced Shadows */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  
+  /* Glass Effect Variables */
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+}
+
+/* ========================================
+   DARK MODE SUPPORT
+======================================== */
+
+.dark {
+  --glass-bg: rgba(17, 25, 40, 0.75);
+  --glass-border: rgba(255, 255, 255, 0.125);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+@media (prefers-color-scheme: dark) {
+  .itras-card {
+    background: rgba(31, 41, 55, 0.8);
+    border-color: rgba(75, 85, 99, 0.3);
+  }
+  
+  .metric-card {
+    background: rgba(31, 41, 55, 0.8);
+    border-color: rgba(75, 85, 99, 0.3);
+  }
+  
+  .gov-form-field {
+    background: rgba(31, 41, 55, 0.5);
+    border-color: rgba(75, 85, 99, 0.3);
+    color: #f9fafb;
+  }
+}
+
+/* ========================================
+   ENHANCED GRADIENT SYSTEM
+======================================== */
+
+.itras-gradient-primary {
+  background: linear-gradient(135deg, rgb(var(--itras-primary)) 0%, rgb(var(--itras-secondary)) 100%);
+}
+
+.itras-gradient-header {
+  background: linear-gradient(135deg, 
+    rgb(var(--itras-primary-dark)) 0%, 
+    rgb(var(--itras-primary)) 35%, 
+    rgb(var(--itras-secondary)) 100%);
+}
+
+.kewpa-gradient {
+  background: linear-gradient(135deg, var(--kewpa-primary) 0%, var(--kewpa-secondary) 100%);
+}
+
+.kewps-gradient {
+  background: linear-gradient(135deg, var(--kewps-primary) 0%, var(--kewps-secondary) 100%);
+}
+
+.infot-gradient {
+  background: linear-gradient(135deg, var(--infot-primary) 0%, var(--infot-secondary) 100%);
+}
+
+.glass-gradient {
+  background: linear-gradient(145deg, 
+    rgba(255, 255, 255, 0.95) 0%, 
+    rgba(255, 255, 255, 0.85) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* ========================================
+   ADVANCED CARD SYSTEM
+======================================== */
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-card {
+  @apply glass;
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-xl);
+}
+
+.itras-card {
+  background: white;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease-in-out;
+}
+
+.itras-card:hover {
+  border-color: rgba(var(--itras-primary), 0.2);
+  box-shadow: 
+    0 4px 6px rgba(0, 0, 0, 0.05),
+    0 10px 15px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+.metric-card {
+  position: relative;
+  overflow: hidden;
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease-in-out;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, 
+    rgb(var(--kewpa-rgb)) 0%, 
+    rgb(var(--kewps-rgb)) 100%);
+}
+
+.metric-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 
+    0 8px 25px rgba(0, 0, 0, 0.1),
+    0 0 0 1px rgba(var(--itras-primary), 0.1);
+}
+
+/* Framework-Specific Cards */
+.kewpa-card {
+  background: linear-gradient(135deg, rgba(var(--kewpa-rgb), 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+  border: 1px solid rgba(var(--kewpa-rgb), 0.2);
+  border-radius: var(--radius-xl);
+}
+
+.kewps-card {
+  background: linear-gradient(135deg, rgba(var(--kewps-rgb), 0.1) 0%, rgba(52, 211, 153, 0.1) 100%);
+  border: 1px solid rgba(var(--kewps-rgb), 0.2);
+  border-radius: var(--radius-xl);
+}
+
+.infot-card {
+  background: linear-gradient(135deg, rgba(var(--infot-rgb), 0.1) 0%, rgba(251, 191, 36, 0.1) 100%);
+  border: 1px solid rgba(var(--infot-rgb), 0.2);
+  border-radius: var(--radius-xl);
+}
+
+/* ========================================
+   ENHANCED BUTTON SYSTEM
+======================================== */
+
+.btn-modern {
+  position: relative;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.btn-modern::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.btn-modern:hover::before {
+  left: 100%;
+}
+
+.btn-itras-primary {
+  background: linear-gradient(135deg, rgb(var(--itras-primary)) 0%, rgb(var(--itras-primary-dark)) 100%);
+  color: white;
+  border: none;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-itras-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(var(--itras-primary), 0.4);
+}
+
+.btn-itras-secondary {
+  background: linear-gradient(135deg, rgb(var(--itras-secondary)) 0%, rgb(var(--itras-secondary-dark)) 100%);
+  color: white;
+  border: none;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-itras-secondary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(var(--itras-secondary), 0.4);
+}
+
+.btn-kewpa {
+  background: var(--kewpa-gradient);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.btn-kewpa:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(var(--kewpa-rgb), 0.4);
+}
+
+.btn-kewps {
+  background: var(--kewps-gradient);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.btn-kewps:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(var(--kewps-rgb), 0.4);
+}
+
+/* ========================================
+   FRAMEWORK BADGE SYSTEM
+======================================== */
+
+.kew-pa-badge {
+  background: linear-gradient(135deg, rgb(var(--kewpa-rgb)) 0%, rgb(29 78 216) 100%);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.kew-ps-badge {
+  background: linear-gradient(135deg, rgb(var(--kewps-rgb)) 0%, rgb(5 150 105) 100%);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.info-t-badge {
+  background: linear-gradient(135deg, rgb(var(--infot-rgb)) 0%, rgb(217 119 6) 100%);
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+/* Status Badges */
+.status-completed {
+  background: rgba(var(--status-success), 0.1);
+  color: rgb(var(--status-success));
+  border: 1px solid rgba(var(--status-success), 0.2);
+}
+
+.status-pending {
+  background: rgba(var(--status-warning), 0.1);
+  color: rgb(var(--status-warning));
+  border: 1px solid rgba(var(--status-warning), 0.2);
+}
+
+.status-in-progress {
+  background: rgba(var(--status-info), 0.1);
+  color: rgb(var(--status-info));
+  border: 1px solid rgba(var(--status-info), 0.2);
+}
+
+.status-error {
+  background: rgba(var(--status-error), 0.1);
+  color: rgb(var(--status-error));
+  border: 1px solid rgba(var(--status-error), 0.2);
+}
+
+/* ========================================
+   NAVIGATION AND LAYOUT
+======================================== */
+
+.itras-nav-active {
+  background: rgba(var(--itras-primary), 0.1);
+  color: rgb(var(--itras-primary));
+  border-right: 3px solid rgb(var(--itras-primary));
+  font-weight: 600;
+}
+
+.itras-nav-item:hover {
+  background: rgba(var(--itras-primary), 0.05);
+  transform: translateX(2px);
+  transition: all 0.2s ease-in-out;
+}
+
+.compliance-indicator {
+  position: relative;
+  overflow: hidden;
+}
+
+.compliance-indicator::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, 
+    rgb(var(--kewpa-rgb)) 0%, 
+    rgb(var(--kewpa-rgb)) 50%, 
+    rgb(var(--kewps-rgb)) 50%, 
+    rgb(var(--kewps-rgb)) 100%);
+}
+
+/* ========================================
+   MODERN FORM SYSTEM
+======================================== */
+
+.form-modern {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.form-label {
+  font-weight: 500;
+  color: var(--gray-700);
+  font-size: var(--text-sm);
+}
+
+.gov-form-field {
+  border: 1.5px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  transition: all 0.2s ease-in-out;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.gov-form-field:focus {
+  border-color: rgb(var(--itras-primary));
+  box-shadow: 0 0 0 3px rgba(var(--itras-primary), 0.1);
+  outline: none;
+}
+
+.gov-form-required::after {
+  content: '*';
+  color: rgb(var(--status-error));
+  margin-left: 4px;
+}
+
+/* ========================================
+   ENHANCED TABLE SYSTEM
+======================================== */
+
+.table-modern {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.table-modern thead {
+  background: linear-gradient(135deg, var(--gray-100) 0%, var(--gray-50) 100%);
+}
+
+.table-modern th {
+  padding: var(--space-md);
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 2px solid rgba(var(--itras-primary), 0.2);
+}
+
+.table-modern td {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.table-modern tbody tr {
+  transition: all 0.2s ease;
+}
+
+.table-modern tbody tr:hover {
+  background: rgba(var(--itras-primary), 0.05);
+  transform: scale(1.01);
+}
+
+/* ========================================
+   PRIORITY AND STATUS INDICATORS
+======================================== */
+
+.priority-high {
+  background: rgba(var(--priority-high), 0.1);
+  color: rgb(var(--priority-high));
+  border-left: 4px solid rgb(var(--priority-high));
+}
+
+.priority-medium {
+  background: rgba(var(--priority-medium), 0.1);
+  color: rgb(var(--priority-medium));
+  border-left: 4px solid rgb(var(--priority-medium));
+}
+
+.priority-low {
+  background: rgba(var(--priority-low), 0.1);
+  color: rgb(var(--priority-low));
+  border-left: 4px solid rgb(var(--priority-low));
+}
+
+/* ========================================
+   ANIMATIONS AND EFFECTS
+======================================== */
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { 
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slideIn {
+  animation: slideIn 0.5s ease-out;
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+/* ========================================
+   ACCESSIBILITY AND UTILITIES
+======================================== */
+
+.focus-visible {
+  outline: 2px solid rgb(var(--itras-primary));
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ========================================
+   RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 768px) {
+  :root {
+    --space-xs: 0.125rem;
+    --space-sm: 0.25rem;
+    --space-md: 0.5rem;
+    --space-lg: 0.75rem;
+    --space-xl: 1rem;
+    --space-2xl: 1.5rem;
+    --space-3xl: 2rem;
+  }
+  
+  .glass-card {
+    padding: var(--space-md);
+  }
+  
+  .itras-nav-item {
+    padding: 12px 16px;
+  }
+  
+  .metric-card {
+    padding: 16px;
+  }
+  
+  .itras-gradient-header {
+    padding: 24px 16px;
+  }
+}
+
+/* ========================================
+   FRAMEWORK THEME CONTEXTS
+======================================== */
+
+.kewpa-theme {
+  --theme-primary: var(--kewpa-primary);
+  --theme-secondary: var(--kewpa-secondary);
+  --theme-accent: var(--kewpa-accent);
+  --theme-light: var(--kewpa-light);
+}
+
+.kewps-theme {
+  --theme-primary: var(--kewps-primary);
+  --theme-secondary: var(--kewps-secondary);
+  --theme-accent: var(--kewps-accent);
+  --theme-light: var(--kewps-light);
+}
+
+.infot-theme {
+  --theme-primary: var(--infot-primary);
+  --theme-secondary: var(--infot-secondary);
+  --theme-accent: var(--infot-accent);
+  --theme-light: var(--infot-light);
+}
+
+/* ========================================
+   ENHANCED DASHBOARD WIDGETS
+======================================== */
+
+.dashboard-widget {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s ease-in-out;
+  position: relative;
+  overflow: hidden;
+}
+
+.dashboard-widget:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.dashboard-widget.kewpa-widget::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--kewpa-gradient);
+}
+
+.dashboard-widget.kewps-widget::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--kewps-gradient);
+}
+
+.dashboard-widget.infot-widget::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--infot-gradient);
+}
