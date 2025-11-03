@@ -12,6 +12,9 @@ import { Calendar, FileText, Package, User, Building2, CheckCircle2, AlertCircle
 import { useToast } from "@/hooks/use-toast";
 
 interface AssetFormData {
+  // Form Type Selection
+  formType: 'KEW.PA-1' | 'KEW.PA-2' | 'KEW.PA-3' | 'KEW.PA-4' | 'KEW.PA-7' | 'KEW.PA-14' | 'KEW.PA-15' | 'KEW.PA-16';
+  
   // National Classification (Kod Klasifikasi Nasional)
   nationalCode: string;
   category: string;

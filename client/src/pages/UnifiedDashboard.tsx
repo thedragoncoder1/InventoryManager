@@ -34,7 +34,8 @@ import {
   Search,
   ArrowRightLeft,
   ClipboardCheck,
-  Truck // Import Truck icon
+  Truck, // Import Truck icon
+  Download // Import Download icon
 } from "lucide-react";
 
 export default function UnifiedDashboard() {
@@ -123,6 +124,20 @@ export default function UnifiedDashboard() {
           icon: <Package className="h-5 w-5" />,
           path: "/inventory",
           framework: "kewps" as const
+        },
+        {
+          title: "KEW Forms",
+          description: "Generate official forms",
+          icon: <FileText className="h-5 w-5" />,
+          path: "/kew-forms",
+          framework: "general" as const
+        },
+        {
+          title: "Offline Sync",
+          description: "Manage offline data",
+          icon: <Download className="h-5 w-5" />,
+          path: "/offline-sync",
+          framework: "general" as const
         }
       );
     }
@@ -217,7 +232,7 @@ export default function UnifiedDashboard() {
               <span className="text-sm text-gray-600">View system data without modification rights</span>
             </div>
             <p className="text-sm text-gray-600">
-              You can view asset and inventory information, but cannot create, edit, or delete records. 
+              You can view asset and inventory information, but cannot create, edit, or delete records.
               Contact your administrator for additional access if needed.
             </p>
           </CardContent>

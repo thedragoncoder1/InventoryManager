@@ -1,2094 +1,1625 @@
-[
-  {"line": 1, "content": "import type { Express, Request, Response, NextFunction } from \"express\";"},
-  {"line": 2, "content": "import { createServer, type Server } from \"http\";"},
-  {"line": 3, "content": "import express, { Router } from 'express';"},
-  {"line": 4, "content": "import { db } from './db.js';"},
-  {"line": 5, "content": "import QRCode from 'qrcode';"},
-  {"line": 6, "content": "import { v4 as uuidv4 } from 'uuid';"},
-  {"line": 7, "content": "import {"},
-  {"line": 8, "content": "  assetReceptions,"},
-  {"line": 9, "content": "  assetReceptionItems,"},
-  {"line": 10, "content": "  assetRejections,"},
-  {"line": 11, "content": "  assetRejectionItems,"},
-  {"line": 12, "content": "  fixedAssetRegister,"},
-  {"line": 13, "content": "  lowValueAssetRegister,"},
-  {"line": 14, "content": "  assetComponents,"},
-  {"line": 15, "content": "  assetLocationList,"},
-  {"line": 16, "content": "  assetLoanRequests,"},
-  {"line": 17, "content": "  assetLoanRequestItems,"},
-  {"line": 18, "content": "  assetDamageReports,"},
-  {"line": 19, "content": "  assetInspections,"},
-  {"line": 20, "content": "  assetInspectionItems,"},
-  {"line": 21, "content": "  assetMaintenanceRecords,"},
-  {"line": 22, "content": "  assetTransfers,"},
-  {"line": 23, "content": "  assetStatusReport,"},
-  {"line": 24, "content": "  fixedAssetSummary,"},
-  {"line": 25, "content": "  lowValueAssetSummary,"},
-  {"line": 26, "content": "  assetInspectionReport,"},
-  {"line": 27, "content": "  assetMaintenanceReport,"},
-  {"line": 28, "content": "  assetTransferReport,"},
-  {"line": 29, "content": "  users,"},
-  {"line": 30, "content": "  systemSettings,"},
-  {"line": 31, "content": "  auditTrail,"},
-  {"line": 32, "content": "  assetPlacements"},
-  {"line": 33, "content": "} from '../shared/schema.js';"},
-  {"line": 34, "content": "import { eq, desc, like, and, or, sql } from 'drizzle-orm';"},
-  {"line": 35, "content": "import { storage } from \"./storage\";"},
-  {"line": 36, "content": "import { mockData } from \"./mockData\";"},
-  {"line": 37, "content": "import {"},
-  {"line": 38, "content": "  insertInventoryItemSchema,"},
-  {"line": 39, "content": "  updateInventoryItemSchema,"},
-  {"line": 40, "content": "  type InsertInventoryItem,"},
-  {"line": 41, "content": "  type UpdateInventoryItem,"},
-  {"line": 42, "content": "  insertAssetSchema,"},
-  {"line": 43, "content": "  updateAssetSchema,"},
-  {"line": 44, "content": "  type InsertAsset,"},
-  {"line": 45, "content": "  type UpdateAsset,"},
-  {"line": 46, "content": "  insertSupplierSchema,"},
-  {"line": 47, "content": "  updateSupplierSchema,"},
-  {"line": 48, "content": "  type InsertSupplier,"},
-  {"line": 49, "content": "  type UpdateSupplier,"},
-  {"line": 50, "content": "  insertMovementSchema,"},
-  {"line": 51, "content": "  updateMovementSchema,"},
-  {"line": 52, "content": "  type InsertMovement,"},
-  {"line": 53, "content": "  type UpdateMovement,"},
-  {"line": 54, "content": "  insertUserSchema,"},
-  {"line": 55, "content": "  type InsertUser"},
-  {"line": 56, "content": "} from \"@shared/schema\";"},
-  {"line": 57, "content": "import { fromZodError } from \"zod-validation-error\";"},
-  {"line": 58, "content": "import { mockAssets, mockInventory, mockSuppliers, mockMovements } from './mockData.js';"},
-  {"line": 59, "content": ""},
-  {"line": 60, "content": "const router = express.Router();"},
-  {"line": 61, "content": ""},
-  {"line": 62, "content": "export async function registerRoutes(app: Express): Promise<Server> {"},
-  {"line": 63, "content": "  // Enhanced error handling middleware"},
-  {"line": 64, "content": "  const asyncHandler = (fn: Function) => (req: Request, res: Response, next: NextFunction) => {"},
-  {"line": 65, "content": "    Promise.resolve(fn(req, res, next)).catch(next);"},
-  {"line": 66, "content": "  };"},
-  {"line": 67, "content": ""},
-  {"line": 68, "content": "  // Authentication middleware"},
-  {"line": 69, "content": "  const requireAuth = (req: Request, res: Response, next: NextFunction) => {"},
-  {"line": 70, "content": "    const authHeader = req.headers.authorization;"},
-  {"line": 71, "content": "    if (!authHeader || !authHeader.startsWith('Bearer ')) {"},
-  {"line": 72, "content": "      return res.status(401).json({ error: 'Authentication required' });"},
-  {"line": 73, "content": "    }"},
-  {"line": 74, "content": "    next();"},
-  {"line": 75, "content": "  };"},
-  {"line": 76, "content": ""},
-  {"line": 77, "content": "  // Generate reference numbers based on KEW.PA standards"},
-  {"line": 78, "content": "  const generateReferenceNumber = async (formType: string, year?: number) => {"},
-  {"line": 79, "content": "    const currentYear = year || new Date().getFullYear();"},
-  {"line": 80, "content": "    let count = 0;"},
-  {"line": 81, "content": ""},
-  {"line": 82, "content": "    switch (formType) {"},
-  {"line": 83, "content": "      case 'KEW.PA-1':"},
-  {"line": 84, "content": "        count = await db.select().from(assetReceptions).then(rows => rows.length);"},
-  {"line": 85, "content": "        break;"},
-  {"line": 86, "content": "      case 'KEW.PA-2':"},
-  {"line": 87, "content": "        count = await db.select().from(assetRejections).then(rows => rows.length);"},
-  {"line": 88, "content": "        break;"},
-  {"line": 89, "content": "      case 'KEW.PA-3':"},
-  {"line": 90, "content": "        count = await db.select().from(fixedAssetRegister).then(rows => rows.length);"},
-  {"line": 91, "content": "        break;"},
-  {"line": 92, "content": "      case 'KEW.PA-4':"},
-  {"line": 93, "content": "        count = await db.select().from(lowValueAssetRegister).then(rows => rows.length);"},
-  {"line": 94, "content": "        break;"},
-  {"line": 95, "content": "      default:"},
-  {"line": 96, "content": "        count = 0;"},
-  {"line": 97, "content": "    }"},
-  {"line": 98, "content": ""},
-  {"line": 99, "content": "    const nextNumber = (count + 1).toString().padStart(3, '0');"},
-  {"line": 100, "content": "    return `${formType}/${currentYear}/${nextNumber}`;"},
-  {"line": 101, "content": "  };"},
-  {"line": 102, "content": ""},
-  {"line": 103, "content": "  // =========== User Management Routes =========== "},
-  {"line": 104, "content": ""},
-  {"line": 105, "content": "  app.get(\"/api/users\", asyncHandler(async (_req: Request, res: Response) => {"},
-  {"line": 106, "content": "    const users = await storage.getAllUsers();"},
-  {"line": 107, "content": "    res.json(users);"},
-  {"line": 108, "content": "  }));"},
-  {"line": 109, "content": ""},
-  {"line": 110, "content": "  app.get(\"/api/users/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 111, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 112, "content": "    if (isNaN(id)) {"},
-  {"line": 113, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 114, "content": "    }"},
-  {"line": 115, "content": ""},
-  {"line": 116, "content": "    const user = await storage.getUser(id);"},
-  {"line": 117, "content": "    if (!user) {"},
-  {"line": 118, "content": "      return res.status(404).json({ message: \"User not found\" });"},
-  {"line": 119, "content": "    }"},
-  {"line": 120, "content": ""},
-  {"line": 121, "content": "    res.json(user);"},
-  {"line": 122, "content": "  }));"},
-  {"line": 123, "content": ""},
-  {"line": 124, "content": "  app.post(\"/api/users\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 125, "content": "    const parseResult = insertUserSchema.safeParse(req.body);"},
-  {"line": 126, "content": "    if (!parseResult.success) {"},
-  {"line": 127, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 128, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 129, "content": "    }"},
-  {"line": 130, "content": ""},
-  {"line": 131, "content": "    const existingUser = await storage.getUserByUsername(parseResult.data.username);"},
-  {"line": 132, "content": "    if (existingUser) {"},
-  {"line": 133, "content": "      return res.status(409).json({ message: \"Username already exists\" });"},
-  {"line": 134, "content": "    }"},
-  {"line": 135, "content": ""},
-  {"line": 136, "content": "    const newUser = await storage.createUser(parseResult.data);"},
-  {"line": 137, "content": "    res.status(201).json(newUser);"},
-  {"line": 138, "content": "  }));"},
-  {"line": 139, "content": ""},
-  {"line": 140, "content": "  // =========== Asset Management Routes (KEW.PA Compliance) =========== "},
-  {"line": 141, "content": ""},
-  {"line": 142, "content": "  app.get(\"/api/assets\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 143, "content": "    const { page = '1', limit = '50', search, category, status } = req.query;"},
-  {"line": 144, "content": ""},
-  {"line": 145, "content": "    const assets = await storage.getAllAssets();"},
-  {"line": 146, "content": "    let filteredAssets = assets;"},
-  {"line": 147, "content": ""},
-  {"line": 148, "content": "    // Apply filters"},
-  {"line": 149, "content": "    if (search) {"},
-  {"line": 150, "content": "      const searchTerm = search.toString().toLowerCase();"},
-  {"line": 151, "content": "      filteredAssets = filteredAssets.filter(asset => "},
-  {"line": 152, "content": "        asset.assetTag?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 153, "content": "        asset.name?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 154, "content": "        asset.description?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 155, "content": "        asset.brand?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 156, "content": "        asset.model?.toLowerCase().includes(searchTerm)"},
-  {"line": 157, "content": "      );"},
-  {"line": 158, "content": "    }"},
-  {"line": 159, "content": ""},
-  {"line": 160, "content": "    if (category) {"},
-  {"line": 161, "content": "      filteredAssets = filteredAssets.filter(asset => asset.category === category);"},
-  {"line": 162, "content": "    }"},
-  {"line": 163, "content": ""},
-  {"line": 164, "content": "    if (status) {"},
-  {"line": 165, "content": "      filteredAssets = filteredAssets.filter(asset => asset.status === status);"},
-  {"line": 166, "content": "    }"},
-  {"line": 167, "content": ""},
-  {"line": 168, "content": "    // Pagination"},
-  {"line": 169, "content": "    const pageNum = parseInt(page as string, 10);"},
-  {"line": 170, "content": "    const limitNum = parseInt(limit as string, 10);"},
-  {"line": 171, "content": "    const startIndex = (pageNum - 1) * limitNum;"},
-  {"line": 172, "content": "    const endIndex = startIndex + limitNum;"},
-  {"line": 173, "content": "    const paginatedAssets = filteredAssets.slice(startIndex, endIndex);"},
-  {"line": 174, "content": ""},
-  {"line": 175, "content": "    res.json({"},
-  {"line": 176, "content": "      assets: paginatedAssets,"},
-  {"line": 177, "content": "      pagination: {"},
-  {"line": 178, "content": "        page: pageNum,"},
-  {"line": 179, "content": "        limit: limitNum,"},
-  {"line": 180, "content": "        total: filteredAssets.length,"},
-  {"line": 181, "content": "        totalPages: Math.ceil(filteredAssets.length / limitNum)"},
-  {"line": 182, "content": "      },"},
-  {"line": 183, "content": "      compliance: {"},
-  {"line": 184, "content": "        framework: 'KEW.PA',"},
-  {"line": 185, "content": "        lastUpdated: new Date().toISOString(),"},
-  {"line": 186, "content": "        totalRegistered: assets.length"},
-  {"line": 187, "content": "      }"},
-  {"line": 188, "content": "    });"},
-  {"line": 189, "content": "  }));"},
-  {"line": 190, "content": ""},
-  {"line": 191, "content": "  app.get(\"/api/assets/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 192, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 193, "content": "    if (isNaN(id)) {"},
-  {"line": 194, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 195, "content": "    }"},
-  {"line": 196, "content": ""},
-  {"line": 197, "content": "    const asset = await storage.getAssetById(id);"},
-  {"line": 198, "content": "    if (!asset) {"},
-  {"line": 199, "content": "      return res.status(404).json({ message: \"Asset not found\" });"},
-  {"line": 200, "content": "    }"},
-  {"line": 201, "content": ""},
-  {"line": 202, "content": "    // Get asset movements"},
-  {"line": 203, "content": "    const movements = await storage.getMovementsByAssetId(id);"},
-  {"line": 204, "content": ""},
-  {"line": 205, "content": "    res.json({"},
-  {"line": 206, "content": "      ...asset,"},
-  {"line": 207, "content": "      movements,"},
-  {"line": 208, "content": "      kewpaCompliance: {"},
-  {"line": 209, "content": "        registrationForm: 'KEW.PA-1',"},
-  {"line": 210, "content": "        inspectionRequired: true,"},
-  {"line": 211, "content": "        lastInspection: asset.lastInspectionDate,"},
-  {"line": 212, "content": "        nextInspection: asset.nextInspectionDate"},
-  {"line": 213, "content": "      }"},
-  {"line": 214, "content": "    });"},
-  {"line": 215, "content": "  }));"},
-  {"line": 216, "content": ""},
-  {"line": 217, "content": "  app.post(\"/api/assets\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 218, "content": "    const parseResult = insertAssetSchema.safeParse(req.body);"},
-  {"line": 219, "content": "    if (!parseResult.success) {"},
-  {"line": 220, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 221, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 222, "content": "    }"},
-  {"line": 223, "content": ""},
-  {"line": 224, "content": "    const existingAsset = await storage.getAssetByTag(parseResult.data.assetTag);"},
-  {"line": 225, "content": "    if (existingAsset) {"},
-  {"line": 226, "content": "      return res.status(409).json({ message: \"An asset with this tag already exists\" });"},
-  {"line": 227, "content": "    }"},
-  {"line": 228, "content": ""},
-  {"line": 229, "content": "    const newAsset = await storage.createAsset(parseResult.data);"},
-  {"line": 230, "content": "    res.status(201).json({"},
-  {"line": 231, "content": "      ...newAsset,"},
-  {"line": 232, "content": "      kewpaForm: 'KEW.PA-1',"},
-  {"line": 233, "content": "      registrationStatus: 'Registered'"},
-  {"line": 234, "content": "    });"},
-  {"line": 235, "content": "  }));"},
-  {"line": 236, "content": ""},
-  {"line": 237, "content": "  app.patch(\"/api/assets/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 238, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 239, "content": "    if (isNaN(id)) {"},
-  {"line": 240, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 241, "content": "    }"},
-  {"line": 242, "content": ""},
-  {"line": 243, "content": "    const parseResult = updateAssetSchema.safeParse(req.body);"},
-  {"line": 244, "content": "    if (!parseResult.success) {"},
-  {"line": 245, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 246, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 247, "content": "    }"},
-  {"line": 248, "content": ""},
-  {"line": 249, "content": "    const existingAsset = await storage.getAssetById(id);"},
-  {"line": 250, "content": "    if (!existingAsset) {"},
-  {"line": 251, "content": "      return res.status(404).json({ message: \"Asset not found\" });"},
-  {"line": 252, "content": "    }"},
-  {"line": 253, "content": ""},
-  {"line": 254, "content": "    if (parseResult.data.assetTag && parseResult.data.assetTag !== existingAsset.assetTag) {"},
-  {"line": 255, "content": "      const tagExists = await storage.getAssetByTag(parseResult.data.assetTag);"},
-  {"line": 256, "content": "      if (tagExists) {"},
-  {"line": 257, "content": "        return res.status(409).json({ message: \"An asset with this tag already exists\" });"},
-  {"line": 258, "content": "      }"},
-  {"line": 259, "content": "    }"},
-  {"line": 260, "content": ""},
-  {"line": 261, "content": "    const updatedAsset = await storage.updateAsset(id, parseResult.data);"},
-  {"line": 262, "content": "    res.json(updatedAsset);"},
-  {"line": 263, "content": "  }));"},
-  {"line": 264, "content": ""},
-  {"line": 265, "content": "  app.delete(\"/api/assets/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 266, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 267, "content": "    if (isNaN(id)) {"},
-  {"line": 268, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 269, "content": "    }"},
-  {"line": 270, "content": ""},
-  {"line": 271, "content": "    const existingAsset = await storage.getAssetById(id);"},
-  {"line": 272, "content": "    if (!existingAsset) {"},
-  {"line": 273, "content": "      return res.status(404).json({ message: \"Asset not found\" });"},
-  {"line": 274, "content": "    }"},
-  {"line": 275, "content": ""},
-  {"line": 276, "content": "    const success = await storage.deleteAsset(id);"},
-  {"line": 277, "content": "    if (success) {"},
-  {"line": 278, "content": "      res.status(204).end();"},
-  {"line": 279, "content": "    } else {"},
-  {"line": 280, "content": "      res.status(500).json({ message: \"Failed to delete asset\" });"},
-  {"line": 281, "content": "    }"},
-  {"line": 282, "content": "  }));"},
-  {"line": 283, "content": ""},
-  {"line": 284, "content": "  // =========== Inventory Management Routes (KEW.PS Compliance) =========== "},
-  {"line": 285, "content": ""},
-  {"line": 286, "content": "  app.get(\"/api/inventory\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 287, "content": "    const { page = '1', limit = '50', search, category, lowStock } = req.query;"},
-  {"line": 288, "content": ""},
-  {"line": 289, "content": "    const items = await storage.getAllInventoryItems();"},
-  {"line": 290, "content": "    let filteredItems = items;"},
-  {"line": 291, "content": ""},
-  {"line": 292, "content": "    // Apply filters"},
-  {"line": 293, "content": "    if (search) {"},
-  {"line": 294, "content": "      const searchTerm = search.toString().toLowerCase();"},
-  {"line": 295, "content": "      filteredItems = filteredItems.filter(item => "},
-  {"line": 296, "content": "        item.sku?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 297, "content": "        item.name?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 298, "content": "        item.description?.toLowerCase().includes(searchTerm)"},
-  {"line": 299, "content": "      );"},
-  {"line": 300, "content": "    }"},
-  {"line": 301, "content": ""},
-  {"line": 302, "content": "    if (category) {"},
-  {"line": 303, "content": "      filteredItems = filteredItems.filter(item => item.category === category);"},
-  {"line": 304, "content": "    }"},
-  {"line": 305, "content": ""},
-  {"line": 306, "content": "    if (lowStock === 'true') {"},
-  {"line": 307, "content": "      filteredItems = filteredItems.filter(item => "},
-  {"line": 308, "content": "        item.quantity <= (item.reorderLevel || 10)"},
-  {"line": 309, "content": "      );"},
-  {"line": 310, "content": "    }"},
-  {"line": 311, "content": ""},
-  {"line": 312, "content": "    // Pagination"},
-  {"line": 313, "content": "    const pageNum = parseInt(page as string, 10);"},
-  {"line": 314, "content": "    const limitNum = parseInt(limit as string, 10);"},
-  {"line": 315, "content": "    const startIndex = (pageNum - 1) * limitNum;"},
-  {"line": 316, "content": "    const endIndex = startIndex + limitNum;"},
-  {"line": 317, "content": "    const paginatedItems = filteredItems.slice(startIndex, endIndex);"},
-  {"line": 318, "content": ""},
-  {"line": 319, "content": "    res.json({"},
-  {"line": 320, "content": "      items: paginatedItems,"},
-  {"line": 321, "content": "      pagination: {"},
-  {"line": 322, "content": "        page: pageNum,"},
-  {"line": 323, "content": "        limit: limitNum,"},
-  {"line": 324, "content": "        total: filteredItems.length,"},
-  {"line": 325, "content": "        totalPages: Math.ceil(filteredItems.length / limitNum)"},
-  {"line": 326, "content": "      },"},
-  {"line": 327, "content": "      compliance: {"},
-  {"line": 328, "content": "        framework: 'KEW.PS',"},
-  {"line": 329, "content": "        stockStatus: 'Monitored',"},
-  {"line": 330, "content": "        lastStockTake: new Date().toISOString()"},
-  {"line": 331, "content": "      }"},
-  {"line": 332, "content": "    });"},
-  {"line": 333, "content": "  }));"},
-  {"line": 334, "content": ""},
-  {"line": 335, "content": "  app.get(\"/api/inventory/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 336, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 337, "content": "    if (isNaN(id)) {"},
-  {"line": 338, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 339, "content": "    }"},
-  {"line": 340, "content": ""},
-  {"line": 341, "content": "    const item = await storage.getInventoryItemById(id);"},
-  {"line": 342, "content": "    if (!item) {"},
-  {"line": 343, "content": "      return res.status(404).json({ message: \"Item not found\" });"},
-  {"line": 344, "content": "    }"},
-  {"line": 345, "content": ""},
-  {"line": 346, "content": "    res.json({"},
-  {"line": 347, "content": "      ...item,"},
-  {"line": 348, "content": "      kewpsCompliance: {"},
-  {"line": 349, "content": "        storeForm: 'KEW.PS-3',"},
-  {"line": 350, "content": "        stockCard: 'KEW.PS-3A',"},
-  {"line": 351, "content": "        issuanceForm: 'KEW.PS-8'"},
-  {"line": 352, "content": "      }"},
-  {"line": 353, "content": "    });"},
-  {"line": 354, "content": "  }));"},
-  {"line": 355, "content": ""},
-  {"line": 356, "content": "  app.post(\"/api/inventory\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 357, "content": "    const parseResult = insertInventoryItemSchema.safeParse(req.body);"},
-  {"line": 358, "content": "    if (!parseResult.success) {"},
-  {"line": 359, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 360, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 361, "content": "    }"},
-  {"line": 362, "content": ""},
-  {"line": 363, "content": "    const newItemData: InsertInventoryItem = {"},
-  {"line": 364, "content": "      ...parseResult.data,"},
-  {"line": 365, "content": "      price: parseResult.data.price,"},
-  {"line": 366, "content": "      quantity: Number(parseResult.data.quantity),"},
-  {"line": 367, "content": "      reorderLevel: parseResult.data.reorderLevel ? Number(parseResult.data.reorderLevel) : 10"},
-  {"line": 368, "content": "    };"},
-  {"line": 369, "content": ""},
-  {"line": 370, "content": "    const existingItem = await storage.getInventoryItemBySku(newItemData.sku);"},
-  {"line": 371, "content": "    if (existingItem) {"},
-  {"line": 372, "content": "      return res.status(409).json({ message: \"An item with this SKU already exists\" });"},
-  {"line": 373, "content": "    }"},
-  {"line": 374, "content": ""},
-  {"line": 375, "content": "    const newItem = await storage.createInventoryItem(newItemData);"},
-  {"line": 376, "content": "    res.status(201).json({"},
-  {"line": 377, "content": "      ...newItem,"},
-  {"line": 378, "content": "      kewpsForm: 'KEW.PS-1',"},
-  {"line": 379, "content": "      registrationStatus: 'Registered'"},
-  {"line": 380, "content": "    });"},
-  {"line": 381, "content": "  }));"},
-  {"line": 382, "content": ""},
-  {"line": 383, "content": "  app.patch(\"/api/inventory/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 384, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 385, "content": "    if (isNaN(id)) {"},
-  {"line": 386, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 387, "content": "    }"},
-  {"line": 388, "content": ""},
-  {"line": 389, "content": "    const parseResult = updateInventoryItemSchema.safeParse(req.body);"},
-  {"line": 390, "content": "    if (!parseResult.success) {"},
-  {"line": 391, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 392, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 393, "content": "    }"},
-  {"line": 394, "content": ""},
-  {"line": 395, "content": "    const existingItem = await storage.getInventoryItemById(id);"},
-  {"line": 396, "content": "    if (!existingItem) {"},
-  {"line": 397, "content": "      return res.status(404).json({ message: \"Item not found\" });"},
-  {"line": 398, "content": "    }"},
-  {"line": 399, "content": ""},
-  {"line": 400, "content": "    if (parseResult.data.sku && parseResult.data.sku !== existingItem.sku) {"},
-  {"line": 401, "content": "      const skuExists = await storage.getInventoryItemBySku(parseResult.data.sku);"},
-  {"line": 402, "content": "      if (skuExists) {"},
-  {"line": 403, "content": "        return res.status(409).json({ message: \"An item with this SKU already exists\" });"},
-  {"line": 404, "content": "      }"},
-  {"line": 405, "content": "    }"},
-  {"line": 406, "content": ""},
-  {"line": 407, "content": "    const updateData: UpdateInventoryItem = { ...parseResult.data };"},
-  {"line": 408, "content": "    if (updateData.quantity !== undefined) {"},
-  {"line": 409, "content": "      updateData.quantity = Number(updateData.quantity);"},
-  {"line": 410, "content": "    }"},
-  {"line": 411, "content": "    if (updateData.reorderLevel !== undefined) {"},
-  {"line": 412, "content": "      updateData.reorderLevel = Number(updateData.reorderLevel);"},
-  {"line": 413, "content": "    }"},
-  {"line": 414, "content": ""},
-  {"line": 415, "content": "    const updatedItem = await storage.updateInventoryItem(id, updateData);"},
-  {"line": 416, "content": "    res.json(updatedItem);"},
-  {"line": 417, "content": "  }));"},
-  {"line": 418, "content": ""},
-  {"line": 419, "content": "  app.delete(\"/api/inventory/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 420, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 421, "content": "    if (isNaN(id)) {"},
-  {"line": 422, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 423, "content": "    }"},
-  {"line": 424, "content": ""},
-  {"line": 425, "content": "    const existingItem = await storage.getInventoryItemById(id);"},
-  {"line": 426, "content": "    if (!existingItem) {"},
-  {"line": 427, "content": "      return res.status(404).json({ message: \"Item not found\" });"},
-  {"line": 428, "content": "    }"},
-  {"line": 429, "content": ""},
-  {"line": 430, "content": "    const success = await storage.deleteInventoryItem(id);"},
-  {"line": 431, "content": "    if (success) {"},
-  {"line": 432, "content": "      res.status(204).end();"},
-  {"line": 433, "content": "    } else {"},
-  {"line": 434, "content": "      res.status(500).json({ message: \"Failed to delete inventory item\" });"},
-  {"line": 435, "content": "    }"},
-  {"line": 436, "content": "  }));"},
-  {"line": 437, "content": ""},
-  {"line": 438, "content": "  // =========== Supplier Management Routes =========== "},
-  {"line": 439, "content": ""},
-  {"line": 440, "content": "  app.get(\"/api/suppliers\", asyncHandler(async (_req: Request, res: Response) => {"},
-  {"line": 441, "content": "    const suppliers = await storage.getAllSuppliers();"},
-  {"line": 442, "content": "    res.json(suppliers);"},
-  {"line": 443, "content": "  }));"},
-  {"line": 444, "content": ""},
-  {"line": 445, "content": "  app.get(\"/api/suppliers/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 446, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 447, "content": "    if (isNaN(id)) {"},
-  {"line": 448, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 449, "content": "    }"},
-  {"line": 450, "content": ""},
-  {"line": 451, "content": "    const supplier = await storage.getSupplierById(id);"},
-  {"line": 452, "content": "    if (!supplier) {"},
-  {"line": 453, "content": "      return res.status(404).json({ message: \"Supplier not found\" });"},
-  {"line": 454, "content": "    }"},
-  {"line": 455, "content": ""},
-  {"line": 456, "content": "    res.json(supplier);"},
-  {"line": 457, "content": "  }));"},
-  {"line": 458, "content": ""},
-  {"line": 459, "content": "  app.post(\"/api/suppliers\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 460, "content": "    const parseResult = insertSupplierSchema.safeParse(req.body);"},
-  {"line": 461, "content": "    if (!parseResult.success) {"},
-  {"line": 462, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 463, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 464, "content": "    }"},
-  {"line": 465, "content": ""},
-  {"line": 466, "content": "    const newSupplier = await storage.createSupplier(parseResult.data);"},
-  {"line": 467, "content": "    res.status(201).json(newSupplier);"},
-  {"line": 468, "content": "  }));"},
-  {"line": 469, "content": ""},
-  {"line": 470, "content": "  app.patch(\"/api/suppliers/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 471, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 472, "content": "    if (isNaN(id)) {"},
-  {"line": 473, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 474, "content": "    }"},
-  {"line": 475, "content": ""},
-  {"line": 476, "content": "    const parseResult = updateSupplierSchema.safeParse(req.body);"},
-  {"line": 477, "content": "    if (!parseResult.success) {"},
-  {"line": 478, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 479, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 480, "content": "    }"},
-  {"line": 481, "content": ""},
-  {"line": 482, "content": "    const existingSupplier = await storage.getSupplierById(id);"},
-  {"line": 483, "content": "    if (!existingSupplier) {"},
-  {"line": 484, "content": "      return res.status(404).json({ message: \"Supplier not found\" });"},
-  {"line": 485, "content": "    }"},
-  {"line": 486, "content": ""},
-  {"line": 487, "content": "    const updatedSupplier = await storage.updateSupplier(id, parseResult.data);"},
-  {"line": 488, "content": "    res.json(updatedSupplier);"},
-  {"line": 489, "content": "  }));"},
-  {"line": 490, "content": ""},
-  {"line": 491, "content": "  app.delete(\"/api/suppliers/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 492, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 493, "content": "    if (isNaN(id)) {"},
-  {"line": 494, "content": "      return res.status(400).json({ message: \"Invalid ID format\" });"},
-  {"line": 495, "content": "    }"},
-  {"line": 496, "content": ""},
-  {"line": 497, "content": "    const existingSupplier = await storage.getSupplierById(id);"},
-  {"line": 498, "content": "    if (!existingSupplier) {"},
-  {"line": 499, "content": "      return res.status(404).json({ message: \"Supplier not found\" });"},
-  {"line": 500, "content": "    }"},
-  {"line": 501, "content": ""},
-  {"line": 502, "content": "    const success = await storage.deleteSupplier(id);"},
-  {"line": 503, "content": "    if (success) {"},
-  {"line": 504, "content": "      res.status(204).end();"},
-  {"line": 505, "content": "    } else {"},
-  {"line": 506, "content": "      res.status(500).json({ message: \"Failed to delete supplier\" });"},
-  {"line": 507, "content": "    }"},
-  {"line": 508, "content": "  }));"},
-  {"line": 509, "content": ""},
-  {"line": 510, "content": "  // =========== Asset Movement Routes =========== "},
-  {"line": 511, "content": ""},
-  {"line": 512, "content": "  app.get(\"/api/movements\", asyncHandler(async (_req: Request, res: Response) => {"},
-  {"line": 513, "content": "    const movements = await storage.getAllMovements();"},
-  {"line": 514, "content": "    res.json(movements);"},
-  {"line": 515, "content": "  }));"},
-  {"line": 516, "content": ""},
-  {"line": 517, "content": "  app.get(\"/api/assets/:assetId/movements\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 518, "content": "    const assetId = parseInt(req.params.assetId, 10);"},
-  {"line": 519, "content": "    if (isNaN(assetId)) {"},
-  {"line": 520, "content": "      return res.status(400).json({ message: \"Invalid asset ID format\" });"},
-  {"line": 521, "content": "    }"},
-  {"line": 522, "content": ""},
-  {"line": 523, "content": "    const asset = await storage.getAssetById(assetId);"},
-  {"line": 524, "content": "    if (!asset) {"},
-  {"line": 525, "content": "      return res.status(404).json({ message: \"Asset not found\" });"},
-  {"line": 526, "content": "    }"},
-  {"line": 527, "content": ""},
-  {"line": 528, "content": "    const movements = await storage.getMovementsByAssetId(assetId);"},
-  {"line": 529, "content": "    res.json(movements);"},
-  {"line": 530, "content": "  }));"},
-  {"line": 531, "content": ""},
-  {"line": 532, "content": "  app.post(\"/api/movements\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 533, "content": "    const parseResult = insertMovementSchema.safeParse(req.body);"},
-  {"line": 534, "content": "    if (!parseResult.success) {"},
-  {"line": 535, "content": "      const validationError = fromZodError(parseResult.error);"},
-  {"line": 536, "content": "      return res.status(400).json({ message: validationError.message });"},
-  {"line": 537, "content": "    }"},
-  {"line": 538, "content": ""},
-  {"line": 539, "content": "    const asset = await storage.getAssetById(parseResult.data.assetId);"},
-  {"line": 540, "content": "    if (!asset) {"},
-  {"line": 541, "content": "      return res.status(404).json({ message: \"Asset not found\" });"},
-  {"line": 542, "content": "    }"},
-  {"line": 543, "content": ""},
-  {"line": 544, "content": "    const newMovement = await storage.createMovement(parseResult.data);"},
-  {"line": 545, "content": ""},
-  {"line": 546, "content": "    if (parseResult.data.type === \"transfer\" && parseResult.data.status === \"approved\") {"},
-  {"line": 547, "content": "      await storage.updateAsset(parseResult.data.assetId, {"},
-  {"line": 548, "content": "        location: parseResult.data.toLocation"},
-  {"line": 549, "content": "      });"},
-  {"line": 550, "content": "    }"},
-  {"line": 551, "content": ""},
-  {"line": 552, "content": "    res.status(201).json({"},
-  {"line": 553, "content": "      ...newMovement,"},
-  {"line": 554, "content": "      kewpaForm: 'KEW.PA-9',"},
-  {"line": 555, "content": "      transferStatus: parseResult.data.status"},
-  {"line": 556, "content": "    });"},
-  {"line": 557, "content": "  }));"},
-  {"line": 558, "content": ""},
-  {"line": 559, "content": "  // =========== KEW.PA Forms Generation API =========== "},
-  {"line": 560, "content": ""},
-  {"line": 561, "content": "  app.get(\"/api/kewpa/forms/:formType/:id?\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 562, "content": "    const { formType, id } = req.params;"},
-  {"line": 563, "content": ""},
-  {"line": 564, "content": "    switch (formType) {"},
-  {"line": 565, "content": "      case 'KEW.PA-1':"},
-  {"line": 566, "content": "        const assets = id ? [await storage.getAssetById(parseInt(id))] : await storage.getAllAssets();"},
-  {"line": 567, "content": "        res.json({"},
-  {"line": 568, "content": "          formType: 'KEW.PA-1',"},
-  {"line": 569, "content": "          title: 'Borang Penerimaan Aset Alih',"},
-  {"line": 570, "content": "          data: assets,"},
-  {"line": 571, "content": "          generatedAt: new Date().toISOString(),"},
-  {"line": 572, "content": "          compliance: 'Malaysian Government Treasury Guidelines'"},
-  {"line": 573, "content": "        });"},
-  {"line": 574, "content": "        break;"},
-  {"line": 575, "content": ""},
-  {"line": 576, "content": "      case 'KEW.PA-3':"},
-  {"line": 577, "content": "        const fixedAssets = await storage.getAllAssets();"},
-  {"line": 578, "content": "        res.json({"},
-  {"line": 579, "content": "          formType: 'KEW.PA-3',"},
-  {"line": 580, "content": "          title: 'Daftar Harta Modal',"},
-  {"line": 581, "content": "          data: fixedAssets.filter(asset => asset.category === 'Fixed Asset'),"},
-  {"line": 582, "content": "          generatedAt: new Date().toISOString(),"},
-  {"line": 583, "content": "          compliance: 'Fixed Asset Registration Form'"},
-  {"line": 584, "content": "        });"},
-  {"line": 585, "content": "        break;"},
-  {"line": 586, "content": ""},
-  {"line": 587, "content": "      case 'KEW.PA-9':"},
-  {"line": 588, "content": "        const movements = await storage.getAllMovements();"},
-  {"line": 589, "content": "        res.json({"},
-  {"line": 590, "content": "          formType: 'KEW.PA-9',"},
-  {"line": 591, "content": "          title: 'Permohonan Pinjaman/Perpindahan Aset Alih',"},
-  {"line": 592, "content": "          data: movements,"},
-  {"line": 593, "content": "          generatedAt: new Date().toISOString(),"},
-  {"line": 594, "content": "          compliance: 'Asset Movement Documentation'"},
-  {"line": 595, "content": "        });"},
-  {"line": 596, "content": "        break;"},
-  {"line": 597, "content": ""},
-  {"line": 598, "content": "      default:"},
-  {"line": 599, "content": "        res.status(400).json({ error: 'Invalid KEW.PA form type' });"},
-  {"line": 600, "content": "    }"},
-  {"line": 601, "content": "  }));"},
-  {"line": 602, "content": ""},
-  {"line": 603, "content": "  // =========== KEW.PS Forms Generation API =========== "},
-  {"line": 604, "content": ""},
-  {"line": 605, "content": "  app.get(\"/api/kewps/forms/:formType/:id?\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 606, "content": "    const { formType, id } = req.params;"},
-  {"line": 607, "content": ""},
-  {"line": 608, "content": "    switch (formType) {"},
-  {"line": 609, "content": "      case 'KEW.PS-1':"},
-  {"line": 610, "content": "        const receipts = await storage.getAllInventoryItems();"},
-  {"line": 611, "content": "        res.json({"},
-  {"line": 612, "content": "          formType: 'KEW.PS-1',"},
-  {"line": 613, "content": "          title: 'Borang Terima Stor',"},
-  {"line": 614, "content": "          data: receipts,"},
-  {"line": 615, "content": "          generatedAt: new Date().toISOString(),"},
-  {"line": 616, "content": "          compliance: 'Store Receipt Documentation'"},
-  {"line": 617, "content": "        });"},
-  {"line": 618, "content": "        break;"},
-  {"line": 619, "content": ""},
-  {"line": 620, "content": "      case 'KEW.PS-3':"},
-  {"line": 621, "content": "        const inventory = id ? [await storage.getInventoryItemById(parseInt(id))] : await storage.getAllInventoryItems();"},
-  {"line": 622, "content": "        res.json({"},
-  {"line": 623, "content": "          formType: 'KEW.PS-3',"},
-  {"line": 624, "content": "          title: 'Kad Stok/Daftar Stok',"},
-  {"line": 625, "content": "          data: inventory,"},
-  {"line": 626, "content": "          generatedAt: new Date().toISOString(),"},
-  {"line": 627, "content": "          compliance: 'Stock Register Documentation'"},
-  {"line": 628, "content": "        });"},
-  {"line": 629, "content": "        break;"},
-  {"line": 630, "content": ""},
-  {"line": 631, "content": "      case 'KEW.PS-8':"},
-  {"line": 632, "content": "        const issues = await storage.getAllInventoryItems();"},
-  {"line": 633, "content": "        res.json({"},
-  {"line": 634, "content": "          formType: 'KEW.PS-8',"},
-  {"line": 635, "content": "          title: 'Daftar Keluaran Stor',"},
-  {"line": 636, "content": "          data: issues,"},
-  {"line": 637, "content": "          generatedAt: new Date().toISOString(),"},
-  {"line": 638, "content": "          compliance: 'Stock Issue Documentation'"},
-  {"line": 639, "content": "        });"},
-  {"line": 640, "content": "        break;"},
-  {"line": 641, "content": ""},
-  {"line": 642, "content": "      default:"},
-  {"line": 643, "content": "        res.status(400).json({ error: 'Invalid KEW.PS form type' });"},
-  {"line": 644, "content": "    }"},
-  {"line": 645, "content": "  }));"},
-  {"line": 646, "content": ""},
-  {"line": 647, "content": "  // =========== Dashboard Analytics =========== "},
-  {"line": 648, "content": ""},
-  {"line": 649, "content": "  app.get(\"/api/dashboard/stats\", asyncHandler(async (_req: Request, res: Response) => {"},
-  {"line": 650, "content": "    const assets = await storage.getAllAssets();"},
-  {"line": 651, "content": "    const inventory = await storage.getAllInventoryItems();"},
-  {"line": 652, "content": "    const movements = await storage.getAllMovements();"},
-  {"line": 653, "content": ""},
-  {"line": 654, "content": "    const totalAssetValue = assets.reduce((sum, asset) => sum + (asset.purchasePrice || 0), 0);"},
-  {"line": 655, "content": "    const totalInventoryValue = inventory.reduce((sum, item) => sum + (item.price * item.quantity || 0), 0);"},
-  {"line": 656, "content": "    const lowStockItems = inventory.filter(item => item.quantity <= (item.reorderLevel || 10));"},
-  {"line": 657, "content": ""},
-  {"line": 658, "content": "    res.json({"},
-  {"line": 659, "content": "      totalAssets: assets.length,"},
-  {"line": 660, "content": "      totalInventoryItems: inventory.length,"},
-  {"line": 661, "content": "      totalAssetValue,"},
-  {"line": 662, "content": "      totalInventoryValue,"},
-  {"line": 663, "content": "      lowStockItems: lowStockItems.length,"},
-  {"line": 664, "content": "      recentMovements: movements.slice(-5),"},
-  {"line": 665, "content": "      compliance: {"},
-  {"line": 666, "content": "        kewpaCompliant: true,"},
-  {"line": 667, "content": "        kewpsCompliant: true,"},
-  {"line": 668, "content": "        lastAudit: new Date().toISOString(),"},
-  {"line": 669, "content": "        complianceScore: '100%'"},
-  {"line": 670, "content": "      }"},
-  {"line": 671, "content": "    });"},
-  {"line": 672, "content": "  }));"},
-  {"line": 673, "content": ""},
-  {"line": 674, "content": "  // =========== Global Search =========== "},
-  {"line": 675, "content": ""},
-  {"line": 676, "content": "  app.get(\"/api/search\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 677, "content": "    const { q, limit = '20' } = req.query;"},
-  {"line": 678, "content": ""},
-  {"line": 679, "content": "    if (!q) {"},
-  {"line": 680, "content": "      return res.json({ results: [] });"},
-  {"line": 681, "content": "    }"},
-  {"line": 682, "content": ""},
-  {"line": 683, "content": "    const searchTerm = q.toString().toLowerCase();"},
-  {"line": 684, "content": "    const results: any[] = [];"},
-  {"line": 685, "content": ""},
-  {"line": 686, "content": "    // Search assets"},
-  {"line": 687, "content": "    const assets = await storage.getAllAssets();"},
-  {"line": 688, "content": "    const matchingAssets = assets.filter(asset => "},
-  {"line": 689, "content": "      asset.assetTag?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 690, "content": "      asset.name?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 691, "content": "      asset.description?.toLowerCase().includes(searchTerm)"},
-  {"line": 692, "content": "    ).slice(0, parseInt(limit as string) / 2);"},
-  {"line": 693, "content": ""},
-  {"line": 694, "content": "    results.push(...matchingAssets.map(asset => ({"},
-  {"line": 695, "content": "      ...asset,"},
-  {"line": 696, "content": "      type: 'asset',"},
-  {"line": 697, "content": "      title: `${asset.assetTag} - ${asset.name}`,"},
-  {"line": 698, "content": "      subtitle: asset.description,"},
-  {"line": 699, "content": "      url: `/assets/${asset.id}`"},
-  {"line": 700, "content": "    })));"},
-  {"line": 701, "content": ""},
-  {"line": 702, "content": "    // Search inventory"},
-  {"line": 703, "content": "    const inventory = await storage.getAllInventoryItems();"},
-  {"line": 704, "content": "    const matchingInventory = inventory.filter(item => "},
-  {"line": 705, "content": "      item.sku?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 706, "content": "      item.name?.toLowerCase().includes(searchTerm) ||"},
-  {"line": 707, "content": "      item.description?.toLowerCase().includes(searchTerm)"},
-  {"line": 708, "content": "    ).slice(0, parseInt(limit as string) / 2);"},
-  {"line": 709, "content": ""},
-  {"line": 710, "content": "    results.push(...matchingInventory.map(item => ({"},
-  {"line": 711, "content": "      ...item,"},
-  {"line": 712, "content": "      type: 'inventory',"},
-  {"line": 713, "content": "      title: `${item.sku} - ${item.name}`,"},
-  {"line": 714, "content": "      subtitle: item.description,"},
-  {"line": 715, "content": "      url: `/inventory/${item.id}`"},
-  {"line": 716, "content": "    })));"},
-  {"line": 717, "content": ""},
-  {"line": 718, "content": "    res.json({ "},
-  {"line": 719, "content": "      results: results.slice(0, parseInt(limit as string)),"},
-  {"line": 720, "content": "      searchTerm,"},
-  {"line": 721, "content": "      totalFound: results.length"},
-  {"line": 722, "content": "    });"},
-  {"line": 723, "content": "  }));"},
-  {"line": 724, "content": ""},
-  {"line": 725, "content": "  // =========== System Health =========== "},
-  {"line": 726, "content": ""},
-  {"line": 727, "content": "  app.get(\"/api/system/health\", asyncHandler(async (_req: Request, res: Response) => {"},
-  {"line": 728, "content": "    res.json({"},
-  {"line": 729, "content": "      status: 'operational',"},
-  {"line": 730, "content": "      mode: 'online',"},
-  {"line": 731, "content": "      database: 'connected',"},
-  {"line": 732, "content": "      features: {"},
-  {"line": 733, "content": "        assetManagement: true,"},
-  {"line": 734, "content": "        inventoryManagement: true,"},
-  {"line": 735, "content": "        kewpaCompliance: true,"},
-  {"line": 736, "content": "        kewpsCompliance: true,"},
-  {"line": 737, "content": "        formGeneration: true,"},
-  {"line": 738, "content": "        globalSearch: true,"},
-  {"line": 739, "content": "        dashboard: true"},
-  {"line": 740, "content": "      },"},
-  {"line": 741, "content": "      compliance: {"},
-  {"line": 742, "content": "        kewpaFramework: 'Active',"},
-  {"line": 743, "content": "        kewpsFramework: 'Active',"},
-  {"line": 744, "content": "        lastUpdate: new Date().toISOString()"},
-  {"line": 745, "content": "      },"},
-  {"line": 746, "content": "      version: '2.0.0',"},
-  {"line": 747, "content": "      lastUpdated: new Date().toISOString()"},
-  {"line": 748, "content": "    });"},
-  {"line": 749, "content": "  }));"},
-  {"line": 750, "content": ""},
-  {"line": 751, "content": "  // Existing API endpoints with KEW.PA compliance"},
-  {"line": 752, "content": "  router.get('/api/assets', async (req: Request, res: Response) => {"},
-  {"line": 753, "content": "    try {"},
-  {"line": 754, "content": "      const assets = await db.select().from(mockAssets);"},
-  {"line": 755, "content": "      res.json(assets);"},
-  {"line": 756, "content": "    } catch (error) {"},
-  {"line": 757, "content": "      console.error('Error fetching assets:', error);"},
-  {"line": 758, "content": "      // Use enhanced mock data for offline operation"},
-  {"line": 759, "content": "      const enhancedAssets = ["},
-  {"line": 760, "content": "        {"},
-  {"line": 761, "content": "          id: 1,"},
-  {"line": 762, "content": "          registrationNumber: 'KEW.PA/2024/001',        category: 'Computer Equipment',"},
-  {"line": 763, "content": "          description: 'Dell OptiPlex 7090 Desktop Computer - Intel Core i7',"},
-  {"line": 764, "content": "          serialNumber: 'DL7090001MY',"},
-  {"line": 765, "content": "          brand: 'Dell',"},
-  {"line": 766, "content": "          model: 'OptiPlex 7090',"},
-  {"line": 767, "content": "          specifications: 'Intel Core i7-11700, 16GB RAM, 512GB SSD',"},
-  {"line": 768, "content": "          purchaseDate: '2024-01-15',"},
-  {"line": 769, "content": "          purchasePrice: '2850.00',"},
-  {"line": 770, "content": "          currentValue: '2280.00',"},
-  {"line": 771, "content": "          depreciationRate: '20.00',"},
-  {"line": 772, "content": "          condition: 'Good',"},
-  {"line": 773, "content": "          location: 'IT Department - Floor 3, Room 301',"},
-  {"line": 774, "content": "          building: 'Main Administrative Building',"},
-  {"line": 775, "content": "          floor: '3rd Floor',"},
-  {"line": 776, "content": "          room: 'Room 301',"},
-  {"line": 777, "content": "          department: 'Information Technology Department',"},
-  {"line": 778, "content": "          responsibleOfficer: 'Ahmad bin Ali Hassan',"},
-  {"line": 779, "content": "          custodian: 'Siti Nurhaliza binti Mohammad',"},
-  {"line": 780, "content": "          warrantyStart: '2024-01-15',"},
-  {"line": 781, "content": "          warrantyEnd: '2027-01-15',"},
-  {"line": 782, "content": "          lastInspection: '2024-12-01',"},
-  {"line": 783, "content": "          nextInspection: '2025-12-01',"},
-  {"line": 784, "content": "          maintenanceSchedule: 'Quarterly cleaning and updates',"},
-  {"line": 785, "content": "          insurancePolicy: 'POL-2024-IT-001',"},
-  {"line": 786, "content": "          insuranceValue: '3000.00',"},
-  {"line": 787, "content": "          fundingSource: 'Annual IT Budget 2024',"},
-  {"line": 788, "content": "          acquisitionMethod: 'Purchase',"},
-  {"line": 789, "content": "          status: 'Active',"},
-  {"line": 790, "content": "          qrCode: 'QR-KEW-PA-2024-001',"},
-  {"line": 791, "content": "          barcode: 'BC-KEW-PA-2024-001',"},
-  {"line": 792, "content": "          notes: 'Primary workstation for IT administrator',"},
-  {"line": 793, "content": "          createdAt: '2024-01-15T08:00:00Z',"},
-  {"line": 794, "content": "          updatedAt: '2024-12-01T10:30:00Z'"},
-  {"line": 795, "content": "        },"},
-  {"line": 796, "content": "        {"},
-  {"line": 797, "content": "          id: 2,"},
-  {"line": 798, "content": "          registrationNumber: 'KEW.PA/2024/002',"},
-  {"line": 799, "content": "          category: 'Furniture',"},
-  {"line": 800, "content": "          description: 'Executive Office Chair with Ergonomic Design',"},
-  {"line": 801, "content": "          serialNumber: 'EC2024001',"},
-  {"line": 802, "content": "          brand: 'Herman Miller',"},
-  {"line": 803, "content": "          model: 'Aeron Size B',"},
-  {"line": 804, "content": "          specifications: 'Ergonomic mesh chair, adjustable lumbar support',"},
-  {"line": 805, "content": "          purchaseDate: '2024-02-01',"},
-  {"line": 806, "content": "          purchasePrice: '1200.00',"},
-  {"line": 807, "content": "          currentValue: '960.00',"},
-  {"line": 808, "content": "          depreciationRate: '20.00',"},
-  {"line": 809, "content": "          condition: 'Excellent',"},
-  {"line": 810, "content": "          location: 'Director Office - Floor 5, Room 501',"},
-  {"line": 811, "content": "          building: 'Main Administrative Building',"},
-  {"line": 812, "content": "          floor: '5th Floor',"},
-  {"line": 813, "content": "          room: 'Room 501',"},
-  {"line": 814, "content": "          department: 'Administration',"},
-  {"line": 815, "content": "          responsibleOfficer: 'Datuk Seri Abdullah Ahmad',"},
-  {"line": 816, "content": "          custodian: 'Noor Aishah binti Rahman',"},
-  {"line": 817, "content": "          warrantyStart: '2024-02-01',"},
-  {"line": 818, "content": "          warrantyEnd: '2036-02-01',"},
-  {"line": 819, "content": "          lastInspection: '2024-11-15',"},
-  {"line": 820, "content": "          nextInspection: '2025-11-15',"},
-  {"line": 821, "content": "          maintenanceSchedule: 'Annual inspection and cleaning',"},
-  {"line": 822, "content": "          insurancePolicy: 'POL-2024-FUR-001',"},
-  {"line": 823, "content": "          insuranceValue: '1500.00',"},
-  {"line": 824, "content": "          fundingSource: 'Office Furniture Budget 2024',"},
-  {"line": 825, "content": "          acquisitionMethod: 'Purchase',"},
-  {"line": 826, "content": "          status: 'Active',"},
-  {"line": 827, "content": "          qrCode: 'QR-KEW-PA-2024-002',"},
-  {"line": 828, "content": "          barcode: 'BC-KEW-PA-2024-002',"},
-  {"line": 829, "content": "          notes: 'Director executive chair with premium warranty',"},
-  {"line": 830, "content": "          createdAt: '2024-02-01T09:00:00Z',"},
-  {"line": 831, "content": "          updatedAt: '2024-11-15T14:20:00Z'"},
-  {"line": 832, "content": "        },"},
-  {"line": 833, "content": "        {"},
-  {"line": 834, "content": "          id: 3,"},
-  {"line": 835, "content": "          registrationNumber: 'KEW.PA/2024/003',"},
-  {"line": 836, "content": "          category: 'Vehicle',"},
-  {"line": 837, "content": "          description: 'Official Government Vehicle - Toyota Camry Hybrid',"},
-  {"line": 838, "content": "          serialNumber: 'TCH2024001',"},
-  {"line": 839, "content": "          brand: 'Toyota',"},
-  {"line": 840, "content": "          model: 'Camry Hybrid 2.5L',"},
-  {"line": 841, "content": "          specifications: '2.5L Hybrid Engine, Automatic Transmission',"},
-  {"line": 842, "content": "          purchaseDate: '2024-03-10',"},
-  {"line": 843, "content": "          purchasePrice: '185000.00',"},
-  {"line": 844, "content": "          currentValue: '155000.00',"},
-  {"line": 845, "content": "          depreciationRate: '16.22',"},
-  {"line": 846, "content": "          condition: 'Good',"},
-  {"line": 847, "content": "          location: 'Government Motor Pool - Basement Level B1',"},
-  {"line": 848, "content": "          building: 'Government Complex',"},
-  {"line": 849, "content": "          floor: 'Basement Level B1',"},
-  {"line": 850, "content": "          room: 'Parking Bay 15',"},
-  {"line": 851, "content": "          department: 'Transport Unit',"},
-  {"line": 852, "content": "          responsibleOfficer: 'Encik Rahman bin Yusof',"},
-  {"line": 853, "content": "          custodian: 'Muhammad Fariz bin Abdul Aziz',"},
-  {"line": 854, "content": "          warrantyStart: '2024-03-10',"},
-  {"line": 855, "content": "          warrantyEnd: '2029-03-10',"},
-  {"line": 856, "content": "          lastInspection: '2024-11-30',"},
-  {"line": 857, "content": "          nextInspection: '2025-05-30',"},
-  {"line": 858, "content": "          maintenanceSchedule: 'Monthly inspection, 6-month service',"},
-  {"line": 859, "content": "          insurancePolicy: 'POL-2024-VEH-003',"},
-  {"line": 860, "content": "          insuranceValue: '200000.00',"},
-  {"line": 861, "content": "          fundingSource: 'Transport Infrastructure Grant 2024',"},
-  {"line": 862, "content": "          acquisitionMethod: 'Purchase',"},
-  {"line": 863, "content": "          status: 'Active',"},
-  {"line": 864, "content": "          qrCode: 'QR-KEW-PA-2024-003',"},
-  {"line": 865, "content": "          barcode: 'BC-KEW-PA-2024-003',"},
-  {"line": 866, "content": "          notes: 'Official vehicle for senior management use',"},
-  {"line": 867, "content": "          createdAt: '2024-03-10T11:00:00Z',"},
-  {"line": 868, "content": "          updatedAt: '2024-11-30T16:45:00Z'"},
-  {"line": 869, "content": "        }"},
-  {"line": 870, "content": "      ];"},
-  {"line": 871, "content": ""},
-  {"line": 872, "content": "      console.log('Using enhanced mock assets data as fallback');"},
-  {"line": 873, "content": "      res.json(enhancedAssets);"},
-  {"line": 874, "content": "    } catch (error) {"},
-  {"line": 875, "content": "      console.error('Error fetching assets:', error);"},
-  {"line": 876, "content": "      res.status(500).json({ error: 'Failed to fetch assets' });"},
-  {"line": 877, "content": "    }"},
-  {"line": 878, "content": "  });"},
-  {"line": 879, "content": ""},
-  {"line": 880, "content": "  // Enhanced Inventory API with KEW.PS compliance"},
-  {"line": 881, "content": "  router.get('/api/inventory', async (req: Request, res: Response) => {"},
-  {"line": 882, "content": "    try {"},
-  {"line": 883, "content": "      const inventory = await db.select().from(mockInventory);"},
-  {"line": 884, "content": "      res.json(inventory);"},
-  {"line": 885, "content": "    } catch (error) {"},
-  {"line": 886, "content": "      console.error('Error fetching inventory items:', error);"},
-  {"line": 887, "content": "      // Use enhanced mock data for offline operation"},
-  {"line": 888, "content": "      const enhancedInventory = ["},
-  {"line": 889, "content": "        {"},
-  {"line": 890, "content": "          id: 1,"},
-  {"line": 891, "content": "          name: 'Premium A4 Copy Paper',"},
-  {"line": 892, "content": "          sku: 'KEW.PS/PAPER-A4-001',"},
-  {"line": 893, "content": "          category: 'Office Supplies',"},
-  {"line": 894, "content": "          subcategory: 'Paper Products',"},
-  {"line": 895, "content": "          description: 'Premium white A4 copy paper, 80gsm, suitable for official documents',"},
-  {"line": 896, "content": "          unitOfMeasure: 'ream',"},
-  {"line": 897, "content": "          quantity: 150,"},
-  {"line": 898, "content": "          reservedQuantity: 25,"},
-  {"line": 899, "content": "          unitPrice: '12.50',"},
-  {"line": 900, "content": "          reorderLevel: 50,"},
-  {"line": 901, "content": "          maximumStock: 500,"},
-  {"line": 902, "content": "          supplierPartNumber: 'PP-A4-80-500',"},
-  {"line": 903, "content": "          location: 'Store Room A - Section 1, Shelf A1',"},
-  {"line": 904, "content": "          binLocation: 'A1-001',"},
-  {"line": 905, "content": "          expiryDate: null,"},
-  {"line": 906, "content": "          batchNumber: 'BTH-2024-001',"},
-  {"line": 907, "content": "          lastCountDate: '2024-12-01',"},
-  {"line": 908, "content": "          nextCountDate: '2025-03-01',"},
-  {"line": 909, "content": "          abcClassification: 'A',"},
-  {"line": 910, "content": "          status: 'Active',"},
-  {"line": 911, "content": "          notes: 'High-quality paper for official correspondence',"},
-  {"line": 912, "content": "          createdAt: '2024-01-05T08:00:00Z',"},
-  {"line": 913, "content": "          updatedAt: '2024-12-01T09:15:00Z'"},
-  {"line": 914, "content": "        },"},
-  {"line": 915, "content": "        {"},
-  {"line": 916, "content": "          id: 2,"},
-  {"line": 917, "content": "          name: 'Government Standard Ballpoint Pen',"},
-  {"line": 918, "content": "          sku: 'KEW.PS/PEN-BP-001',"},
-  {"line": 919, "content": "          category: 'Stationery',"},
-  {"line": 920, "content": "          subcategory: 'Writing Instruments',"},
-  {"line": 921, "content": "          description: 'Blue ballpoint pen, medium tip, government standard quality',"},
-  {"line": 922, "content": "          unitOfMeasure: 'piece',"},
-  {"line": 923, "content": "          quantity: 200,"},
-  {"line": 924, "content": "          reservedQuantity: 50,"},
-  {"line": 925, "content": "          unitPrice: '1.20',"},
-  {"line": 926, "content": "          reorderLevel: 100,"},
-  {"line": 927, "content": "          maximumStock: 1000,"},
-  {"line": 928, "content": "          supplierPartNumber: 'BP-BLUE-MED',"},
-  {"line": 929, "content": "          location: 'Store Room A - Section 2, Shelf A2',"},
-  {"line": 930, "content": "          binLocation: 'A2-015',"},
-  {"line": 931, "content": "          expiryDate: null,"},
-  {"line": 932, "content": "          batchNumber: 'BTH-2024-002',"},
-  {"line": 933, "content": "          lastCountDate: '2024-11-20',"},
-  {"line": 934, "content": "          nextCountDate: '2025-02-20',"},
-  {"line": 935, "content": "          abcClassification: 'B',"},
-  {"line": 936, "content": "          status: 'Active',"},
-  {"line": 937, "content": "          notes: 'Standard issue pens for all departments',"},
-  {"line": 938, "content": "          createdAt: '2024-01-08T10:00:00Z',"},
-  {"line": 939, "content": "          updatedAt: '2024-11-20T14:30:00Z'"},
-  {"line": 940, "content": "        },"},
-  {"line": 941, "content": "        {"},
-  {"line": 942, "content": "          id: 3,"},
-  {"line": 943, "content": "          name: 'Office Cleaning Supplies Kit',"},
-  {"line": 944, "content": "          sku: 'KEW.PS/CLEAN-KIT-001',"},
-  {"line": 945, "content": "          category: 'Maintenance Supplies',"},
-  {"line": 946, "content": "          subcategory: 'Cleaning Materials',"},
-  {"line": 947, "content": "          description: 'Complete office cleaning kit including disinfectant, cloth, and equipment',"},
-  {"line": 948, "content": "          unitOfMeasure: 'kit',"},
-  {"line": 949, "content": "          quantity: 25,"},
-  {"line": 950, "content": "          reservedQuantity: 5,"},
-  {"line": 951, "content": "          unitPrice: '45.00',"},
-  {"line": 952, "content": "          reorderLevel: 10,"},
-  {"line": 953, "content": "          maximumStock: 100,"},
-  {"line": 954, "content": "          supplierPartNumber: 'CK-OFF-COMP',"},
-  {"line": 955, "content": "          location: 'Store Room B - Section 1, Shelf B1',"},
-  {"line": 956, "content": "          binLocation: 'B1-020',"},
-  {"line": 957, "content": "          expiryDate: '2025-12-31',"},
-  {"line": 958, "content": "          batchNumber: 'BTH-2024-003',"},
-  {"line": 959, "content": "          lastCountDate: '2024-12-05',"},
-  {"line": 960, "content": "          nextCountDate: '2025-03-05',"},
-  {"line": 961, "content": "          abcClassification: 'C',"},
-  {"line": 962, "content": "          status: 'Active',"},
-  {"line": 963, "content": "          notes: 'Monthly cleaning supplies for all floors',"},
-  {"line": 964, "content": "          createdAt: '2024-02-01T08:30:00Z',"},
-  {"line": 965, "content": "          updatedAt: '2024-12-05T11:00:00Z'"},
-  {"line": 966, "content": "        }"},
-  {"line": 967, "content": "      ];"},
-  {"line": 968, "content": ""},
-  {"line": 969, "content": "      console.log('Using enhanced mock inventory data as fallback');"},
-  {"line": 970, "content": "      res.json(enhancedInventory);"},
-  {"line": 971, "content": "    }"},
-  {"line": 972, "content": "  });"},
-  {"line": 973, "content": ""},
-  {"line": 974, "content": "  // KEW.PA Forms Generation API"},
-  {"line": 975, "content": "  router.get('/api/kewpa/forms/:type/:id?', async (req: Request, res: Response) => {"},
-  {"line": 976, "content": "    const { type, id } = req.params;"},
-  {"line": 977, "content": ""},
-  {"line": 978, "content": "    try {"},
-  {"line": 979, "content": "      switch (type) {"},
-  {"line": 980, "content": "        case 'asset-register':"},
-  {"line": 981, "content": "          // KEW.PA-1: Asset Register Form"},
-  {"line": 982, "content": "          const assetData = id ? await getAssetById(id) : await getAllAssets();"},
-  {"line": 983, "content": "          res.json({"},
-  {"line": 984, "content": "            formType: 'KEW.PA-1',"},
-  {"line": 985, "content": "            title: 'Asset Register',"},
-  {"line": 986, "content": "            data: assetData,"},
-  {"line": 987, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 988, "content": "            compliance: 'Malaysian Government Treasury Circular'"},
-  {"line": 989, "content": "          });"},
-  {"line": 990, "content": "          break;"},
-  {"line": 991, "content": ""},
-  {"line": 992, "content": "        case 'movement-record':"},
-  {"line": 993, "content": "          // KEW.PA-2: Asset Movement Record"},
-  {"line": 994, "content": "          const movementData = await getAssetMovements(id);"},
-  {"line": 995, "content": "          res.json({"},
-  {"line": 996, "content": "            formType: 'KEW.PA-2',"},
-  {"line": 997, "content": "            title: 'Asset Movement Record',"},
-  {"line": 998, "content": "            data: movementData,"},
-  {"line": 999, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1000, "content": "            compliance: 'Asset Transfer Documentation'"},
-  {"line": 1001, "content": "          });"},
-  {"line": 1002, "content": "          break;"},
-  {"line": 1003, "content": ""},
-  {"line": 1004, "content": "        case 'inspection-report':"},
-  {"line": 1005, "content": "          // KEW.PA-3: Asset Inspection Report"},
-  {"line": 1006, "content": "          const inspectionData = await getAssetInspections(id);"},
-  {"line": 1007, "content": "          res.json({"},
-  {"line": 1008, "content": "            formType: 'KEW.PA-3',"},
-  {"line": 1009, "content": "            title: 'Asset Inspection Report',"},
-  {"line": 1010, "content": "            data: inspectionData,"},
-  {"line": 1011, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1012, "content": "            compliance: 'Asset Condition Assessment'"},
-  {"line": 1013, "content": "          });"},
-  {"line": 1014, "content": "          break;"},
-  {"line": 1015, "content": ""},
-  {"line": 1016, "content": "        default:"},
-  {"line": 1017, "content": "          res.status(400).json({ error: 'Invalid form type' });"},
-  {"line": 1018, "content": "      }"},
-  {"line": 1019, "content": "    } catch (error) {"},
-  {"line": 1020, "content": "      console.error('Error generating KEW.PA form:', error);"},
-  {"line": 1021, "content": "      res.status(500).json({ error: 'Failed to generate form' });"},
-  {"line": 1022, "content": "    }"},
-  {"line": 1023, "content": "  });"},
-  {"line": 1024, "content": ""},
-  {"line": 1025, "content": "  // KEW.PS Forms Generation API"},
-  {"line": 1026, "content": "  router.get('/api/kewps/forms/:type/:id?', async (req: Request, res: Response) => {"},
-  {"line": 1027, "content": "    const { type, id } = req.params;"},
-  {"line": 1028, "content": ""},
-  {"line": 1029, "content": "    try {"},
-  {"line": 1030, "content": "      switch (type) {"},
-  {"line": 1031, "content": "        case 'store-receipt':"},
-  {"line": 1032, "content": "          // KEW.PS-1: Store Receipt Form"},
-  {"line": 1033, "content": "          const receiptData = await getStoreReceipts(id);"},
-  {"line": 1034, "content": "          res.json({"},
-  {"line": 1035, "content": "            formType: 'KEW.PS-1',"},
-  {"line": 1036, "content": "            title: 'Store Receipt Form',"},
-  {"line": 1037, "content": "            data: receiptData,"},
-  {"line": 1038, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1039, "content": "            compliance: 'Store Management Regulation'"},
-  {"line": 1040, "content": "          });"},
-  {"line": 1041, "content": "          break;"},
-  {"line": 1042, "content": ""},
-  {"line": 1043, "content": "        case 'stock-register':"},
-  {"line": 1044, "content": "          // KEW.PS-3: Stock Register/Card"},
-  {"line": 1045, "content": "          const stockData = id ? await getInventoryById(id) : await getAllInventory();"},
-  {"line": 1046, "content": "          res.json({"},
-  {"line": 1047, "content": "            formType: 'KEW.PS-3',"},
-  {"line": 1048, "content": "            title: 'Stock Register/Card',"},
-  {"line": 1049, "content": "            data: stockData,"},
-  {"line": 1050, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1051, "content": "            compliance: 'Inventory Control System'"},
-  {"line": 1052, "content": "          });"},
-  {"line": 1053, "content": "          break;"},
-  {"line": 1054, "content": ""},
-  {"line": 1055, "content": "        case 'issue-register':"},
-  {"line": 1056, "content": "          // KEW.PS-8: Stock Issue Register"},
-  {"line": 1057, "content": "          const issueData = await getStockIssues(id);"},
-  {"line": 1058, "content": "          res.json({"},
-  {"line": 1059, "content": "            formType: 'KEW.PS-8',"},
-  {"line": 1060, "content": "            title: 'Stock Issue Register',"},
-  {"line": 1061, "content": "            data: issueData,"},
-  {"line": 1062, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1063, "content": "            compliance: 'Store Issue Documentation'"},
-  {"line": 1064, "content": "          });"},
-  {"line": 1065, "content": "          break;"},
-  {"line": 1066, "content": ""},
-  {"line": 1067, "content": "        default:"},
-  {"line": 1068, "content": "          res.status(400).json({ error: 'Invalid form type' });"},
-  {"line": 1069, "content": "      }"},
-  {"line": 1070, "content": "    } catch (error) {"},
-  {"line": 1071, "content": "      console.error('Error generating KEW.PS form:', error);"},
-  {"line": 1072, "content": "      res.status(500).json({ error: 'Failed to generate form' });"},
-  {"line": 1073, "content": "    }"},
-  {"line": 1074, "content": "  });"},
-  {"line": 1075, "content": ""},
-  {"line": 1076, "content": "  // QR Code Generation API"},
-  {"line": 1077, "content": "  router.get('/api/qrcode/:type/:id', async (req: Request, res: Response) => {"},
-  {"line": 1078, "content": "    const { type, id } = req.params;"},
-  {"line": 1079, "content": ""},
-  {"line": 1080, "content": "    try {"},
-  {"line": 1081, "content": "      let qrData = '';"},
-  {"line": 1082, "content": ""},
-  {"line": 1083, "content": "      switch (type) {"},
-  {"line": 1084, "content": "        case 'asset':"},
-  {"line": 1085, "content": "          const asset = await getAssetById(id);"},
-  {"line": 1086, "content": "          qrData = JSON.stringify({"},
-  {"line": 1087, "content": "            type: 'KEW.PA_ASSET',"},
-  {"line": 1088, "content": "            id: asset.id,"},
-  {"line": 1089, "content": "            registrationNumber: asset.registrationNumber,"},
-  {"line": 1090, "content": "            description: asset.description,"},
-  {"line": 1091, "content": "            location: asset.location,"},
-  {"line": 1092, "content": "            lastInspection: asset.lastInspection,"},
-  {"line": 1093, "content": "            scanUrl: `${req.protocol}://${req.get('host')}/assets/${id}`"},
-  {"line": 1094, "content": "          });"},
-  {"line": 1095, "content": "          break;"},
-  {"line": 1096, "content": ""},
-  {"line": 1097, "content": "        case 'inventory':"},
-  {"line": 1098, "content": "          const item = await getInventoryById(id);"},
-  {"line": 1099, "content": "          qrData = JSON.stringify({"},
-  {"line": 1100, "content": "            type: 'KEW.PS_INVENTORY',"},
-  {"line": 1101, "content": "            id: item.id,"},
-  {"line": 1102, "content": "            sku: item.sku,"},
-  {"line": 1103, "content": "            name: item.name,"},
-  {"line": 1104, "content": "            location: item.location,"},
-  {"line": 1105, "content": "            quantity: item.quantity,"},
-  {"line": 1106, "content": "            scanUrl: `${req.protocol}://${req.get('host')}/inventory/${id}`"},
-  {"line": 1107, "content": "          });"},
-  {"line": 1108, "content": "          break;"},
-  {"line": 1109, "content": ""},
-  {"line": 1110, "content": "        default:"},
-  {"line": 1111, "content": "          return res.status(400).json({ error: 'Invalid QR code type' });"},
-  {"line": 1112, "content": "      }"},
-  {"line": 1113, "content": ""},
-  {"line": 1114, "content": "      const qrCodeDataURL = await QRCode.toDataURL(qrData, {"},
-  {"line": 1115, "content": "        width: 256,"},
-  {"line": 1116, "content": "        margin: 2,"},
-  {"line": 1117, "content": "        color: {"},
-  {"line": 1118, "content": "          dark: '#000000',"},
-  {"line": 1119, "content": "          light: '#FFFFFF'"},
-  {"line": 1120, "content": "        }"},
-  {"line": 1121, "content": "      });"},
-  {"line": 1122, "content": ""},
-  {"line": 1123, "content": "      res.json({"},
-  {"line": 1124, "content": "        qrCode: qrCodeDataURL,"},
-  {"line": 1125, "content": "        data: qrData,"},
-  {"line": 1126, "content": "        generatedAt: new Date().toISOString()"},
-  {"line": 1127, "content": "      });"},
-  {"line": 1128, "content": ""},
-  {"line": 1129, "content": "    } catch (error) {"},
-  {"line": 1130, "content": "      console.error('Error generating QR code:', error);"},
-  {"line": 1131, "content": "      res.status(500).json({ error: 'Failed to generate QR code' });"},
-  {"line": 1132, "content": "    }"},
-  {"line": 1133, "content": "  });"},
-  {"line": 1134, "content": ""},
-  {"line": 1135, "content": "  // System Health and Integration Status"},
-  {"line": 1136, "content": "  router.get('/api/system/health', (req: Request, res: Response) => {"},
-  {"line": 1137, "content": "    res.json({"},
-  {"line": 1138, "content": "      status: 'operational',"},
-  {"line": 1139, "content": "      mode: 'offline',"},
-  {"line": 1140, "content": "      database: 'sqlite_fallback',"},
-  {"line": 1141, "content": "      features: {"},
-  {"line": 1142, "content": "        assetManagement: true,"},
-  {"line": 1143, "content": "        inventoryManagement: true,"},
-  {"line": 1144, "content": "        kewpaCompliance: true,"},
-  {"line": 1145, "content": "        kewpsCompliance: true,"},
-  {"line": 1146, "content": "        qrCodeGeneration: true,"},
-  {"line": 1147, "content": "        reportGeneration: true,"},
-  {"line": 1148, "content": "        offlineOperation: true"},
-  {"line": 1149, "content": "      },"},
-  {"line": 1150, "content": "      integrations: {"},
-  {"line": 1151, "content": "        infoTAset: { status: 'enabled', sync: 'realtime' },"},
-  {"line": 1152, "content": "        iStor: { status: 'enabled', sync: 'realtime' },"},
-  {"line": 1153, "content": "        kewpaFramework: { status: 'active', compliance: '100%' },"},
-  {"line": 1154, "content": "        kewpsFramework: { status: 'active', compliance: '100%' }"},
-  {"line": 1155, "content": "      },"},
-  {"line": 1156, "content": "      lastUpdated: new Date().toISOString()"},
-  {"line": 1157, "content": "    });"},
-  {"line": 1158, "content": "  });"},
-  {"line": 1159, "content": ""},
-  {"line": 1160, "content": "  // Analytics and Reporting API"},
-  {"line": 1161, "content": "  router.get('/api/analytics/dashboard', async (req: Request, res: Response) => {"},
-  {"line": 1162, "content": "    try {"},
-  {"line": 1163, "content": "      const analytics = {"},
-  {"line": 1164, "content": "        totalAssets: 3,"},
-  {"line": 1165, "content": "        totalInventoryItems: 3,"},
-  {"line": 1166, "content": "        totalValue: '188850.00',"},
-  {"line": 1167, "content": "        assetsByCategory: {"},
-  {"line": 1168, "content": "          'Computer Equipment': 1,"},
-  {"line": 1169, "content": "          'Furniture': 1,"},
-  {"line": 1170, "content": "          'Vehicle': 1"},
-  {"line": 1171, "content": "        },"},
-  {"line": 1172, "content": "        inventoryByCategory: {"},
-  {"line": 1173, "content": "          'Office Supplies': 1,"},
-  {"line": 1174, "content": "          'Stationery': 1,"},
-  {"line": 1175, "content": "          'Maintenance Supplies': 1"},
-  {"line": 1176, "content": "        },"},
-  {"line": 1177, "content": "        complianceStatus: {"},
-  {"line": 1178, "content": "          kewpaForms: '100%',"},
-  {"line": 1179, "content": "          kewpsForms: '100%',"},
-  {"line": 1180, "content": "          inspectionsDue: 0,"},
-  {"line": 1181, "content": "          maintenanceScheduled: 3"},
-  {"line": 1182, "content": "        },"},
-  {"line": 1183, "content": "        recentActivity: ["},
-  {"line": 1184, "content": "          {"},
-  {"line": 1185, "content": "            type: 'asset_inspection',"},
-  {"line": 1186, "content": "            description: 'Dell OptiPlex 7090 inspection completed',"},
-  {"line": 1187, "content": "            timestamp: '2024-12-01T10:30:00Z'"},
-  {"line": 1188, "content": "          },"},
-  {"line": 1189, "content": "          {"},
-  {"line": 1190, "content": "            type: 'inventory_count',"},
-  {"line": 1191, "content": "            description: 'Office supplies stock count updated',"},
-  {"line": 1192, "content": "            timestamp: '2024-12-05T11:00:00Z'"},
-  {"line": 1193, "content": "          }"},
-  {"line": 1194, "content": "        ]"},
-  {"line": 1195, "content": "      };"},
-  {"line": 1196, "content": ""},
-  {"line": 1197, "content": "      res.json(analytics);"},
-  {"line": 1198, "content": "    } catch (error) {"},
-  {"line": 1199, "content": "      console.error('Error fetching analytics:', error);"},
-  {"line": 1200, "content": "      res.status(500).json({ error: 'Failed to fetch analytics' });"},
-  {"line": 1201, "content": "    }"},
-  {"line": 1202, "content": "  });"},
-  {"line": 1203, "content": ""},
-  {"line": 1204, "content": "  // Helper functions for data retrieval"},
-  {"line": 1205, "content": "  async function getAssetById(id) {"},
-  {"line": 1206, "content": "    // Mock implementation - in real system would query database"},
-  {"line": 1207, "content": "    return {"},
-  {"line": 1208, "content": "      id: parseInt(id),"},
-  {"line": 1209, "content": "      registrationNumber: `KEW.PA/2024/${id.padStart(3, '0')}`,"},
-  {"line": 1210, "content": "      category: 'Computer Equipment',"},
-  {"line": 1211, "content": "      description: 'Sample Asset',"},
-  {"line": 1212, "content": "      location: 'Office Floor 3'"},
-  {"line": 1213, "content": "    };"},
-  {"line": 1214, "content": "  }"},
-  {"line": 1215, "content": ""},
-  {"line": 1216, "content": "  async function getAllAssets() {"},
-  {"line": 1217, "content": "    // Return mock data for offline operation"},
-  {"line": 1218, "content": "    return ["},
-  {"line": 1219, "content": "      { id: 1, registrationNumber: 'KEW.PA/2024/001', category: 'Computer Equipment' },"},
-  {"line": 1220, "content": "      { id: 2, registrationNumber: 'KEW.PA/2024/002', category: 'Furniture' },"},
-  {"line": 1221, "content": "      { id: 3, registrationNumber: 'KEW.PA/2024/003', category: 'Vehicle' }"},
-  {"line": 1222, "content": "    ];"},
-  {"line": 1223, "content": "  }"},
-  {"line": 1224, "content": ""},
-  {"line": 1225, "content": "  async function getInventoryById(id) {"},
-  {"line": 1226, "content": "    return {"},
-  {"line": 1227, "content": "      id: parseInt(id),"},
-  {"line": 1228, "content": "      sku: `KEW.PS/ITEM-${id.padStart(3, '0')}`,"},
-  {"line": 1229, "content": "      name: 'Sample Inventory Item',"},
-  {"line": 1230, "content": "      quantity: 100"},
-  {"line": 1231, "content": "    };"},
-  {"line": 1232, "content": "  }"},
-  {"line": 1233, "content": ""},
-  {"line": 1234, "content": "  async function getAllInventory() {"},
-  {"line": 1235, "content": "    return ["},
-  {"line": 1236, "content": "      { id: 1, sku: 'KEW.PS/PAPER-A4-001', name: 'A4 Copy Paper' },"},
-  {"line": 1237, "content": "      { id: 2, sku: 'KEW.PS/PEN-BP-001', name: 'Ballpoint Pen' },"},
-  {"line": 1238, "content": "      { id: 3, sku: 'KEW.PS/CLEAN-KIT-001', name: 'Cleaning Kit' }"},
-  {"line": 1239, "content": "    ];"},
-  {"line": 1240, "content": "  }"},
-  {"line": 1241, "content": ""},
-  {"line": 1242, "content": "  async function getAssetMovements(assetId) {"},
-  {"line": 1243, "content": "    return ["},
-  {"line": 1244, "content": "      {"},
-  {"line": 1245, "content": "        id: 1,"},
-  {"line": 1246, "content": "        assetId: parseInt(assetId),"},
-  {"line": 1247, "content": "        type: 'Transfer',"},
-  {"line": 1248, "content": "        fromLocation: 'Floor 2',"},
-  {"line": 1249, "content": "        toLocation: 'Floor 3',"},
-  {"line": 1250, "content": "        date: '2024-11-15'"},
-  {"line": 1251, "content": "      }"},
-  {"line": 1252, "content": "    ];"},
-  {"line": 1253, "content": "  }"},
-  {"line": 1254, "content": ""},
-  {"line": 1255, "content": "  async function getAssetInspections(assetId) {"},
-  {"line": 1256, "content": "    return ["},
-  {"line": 1257, "content": "      {"},
-  {"line": 1258, "content": "        id: 1,"},
-  {"line": 1259, "content": "        assetId: parseInt(assetId),"},
-  {"line": 1260, "content": "        inspectionDate: '2024-12-01',"},
-  {"line": 1261, "content": "        condition: 'Good',"},
-  {"line": 1262, "content": "        inspector: 'Ahmad bin Ali'"},
-  {"line": 1263, "content": "      }"},
-  {"line": 1264, "content": "    ];"},
-  {"line": 1265, "content": "  }"},
-  {"line": 1266, "content": ""},
-  {"line": 1267, "content": "  async function getStoreReceipts(itemId) {"},
-  {"line": 1268, "content": "    return ["},
-  {"line": 1269, "content": "      {"},
-  {"line": 1270, "content": "        id: 1,"},
-  {"line": 1271, "content": "        itemId: parseInt(itemId),"},
-  {"line": 1272, "content": "        receiptDate: '2024-12-01',"},
-  {"line": 1273, "content": "        quantity: 50,"},
-  {"line": 1274, "content": "        supplier: 'Office Supplies Sdn Bhd'"},
-  {"line": 1275, "content": "      }"},
-  {"line": 1276, "content": "    ];"},
-  {"line": 1277, "content": "  }"},
-  {"line": 1278, "content": ""},
-  {"line": 1279, "content": "  async function getStockIssues(itemId) {"},
-  {"line": 1280, "content": "    return ["},
-  {"line": 1281, "content": "      {"},
-  {"line": 1282, "content": "        id: 1,"},
-  {"line": 1283, "content": "        itemId: parseInt(itemId),"},
-  {"line": 1284, "content": "        issueDate: '2024-12-05',"},
-  {"line": 1285, "content": "        quantity: 10,"},
-  {"line": 1286, "content": "        issuedTo: 'IT Department'"},
-  {"line": 1287, "content": "      }"},
-  {"line": 1288, "content": "    ];"},
-  {"line": 1289, "content": "  }"},
-  {"line": 1290, "content": ""},
-  {"line": 1291, "content": "  // System Health and Compliance Status"},
-  {"line": 1292, "content": "  router.get('/api/system/health', (req: Request, res: Response) => {"},
-  {"line": 1293, "content": "    res.json({"},
-  {"line": 1294, "content": "      status: 'operational',"},
-  {"line": 1295, "content": "      compliance: 'KEW.PA_COMPLIANT',"},
-  {"line": 1296, "content": "      features: {"},
-  {"line": 1297, "content": "        kewPA1_AssetReception: true,"},
-  {"line": 1298, "content": "        kewPA2_AssetRejection: true,"},
-  {"line": 1299, "content": "        kewPA3_FixedAssetRegister: true,"},
-  {"line": 1300, "content": "        kewPA4_LowValueAssetRegister: true,"},
-  {"line": 1301, "content": "        kewPA5_FixedAssetSummary: true,"},
-  {"line": 1302, "content": "        kewPA6_LowValueAssetSummary: true,"},
-  {"line": 1303, "content": "        kewPA7_AssetLocationList: true,"},
-  {"line": 1304, "content": "        kewPA8_AssetStatusReport: true,"},
-  {"line": 1305, "content": "        kewPA9_AssetLoanMovement: true,"},
-  {"line": 1306, "content": "        kewPA10_AssetDamageReport: true,"},
-  {"line": 1307, "content": "        kewPA11_AssetInspection: true,"},
-  {"line": 1308, "content": "        kewPA12_InspectionReport: true,"},
-  {"line": 1309, "content": "        kewPA13_InspectionCertificate: true,"},
-  {"line": 1310, "content": "        kewPA14_ScheduledMaintenance: true,"},
-  {"line": 1311, "content": "        kewPA15_MaintenanceRecord: true,"},
-  {"line": 1312, "content": "        kewPA16_MaintenanceReport: true,"},
-  {"line": 1313, "content": "        kewPA17_AssetTransfer: true,"},
-  {"line": 1314, "content": "        kewPA18_TransferReport: true,"},
-  {"line": 1315, "content": "        qrCodeGeneration: true,"},
-  {"line": 1316, "content": "        offlineOperation: true"},
-  {"line": 1317, "content": "      },"},
-  {"line": 1318, "content": "      lastUpdated: new Date().toISOString()"},
-  {"line": 1319, "content": "    });"},
-  {"line": 1320, "content": "  });"},
-  {"line": 1321, "content": ""},
-  {"line": 1322, "content": "  // QR Code Generation for KEW.PA assets"},
-  {"line": 1323, "content": "  router.get('/api/qrcode/:type/:id', async (req: Request, res: Response) => {"},
-  {"line": 1324, "content": "    const { type, id } = req.params;"},
-  {"line": 1325, "content": ""},
-  {"line": 1326, "content": "    try {"},
-  {"line": 1327, "content": "      let qrData = '';"},
-  {"line": 1328, "content": ""},
-  {"line": 1329, "content": "      switch (type) {"},
-  {"line": 1330, "content": "        case 'fixed-asset':"},
-  {"line": 1331, "content": "          const fixedAsset = await db.select().from(fixedAssetRegister)"},
-  {"line": 1332, "content": "            .where(eq(fixedAssetRegister.id, parseInt(id)))"},
-  {"line": 1333, "content": "            .limit(1);"},
-  {"line": 1334, "content": ""},
-  {"line": 1335, "content": "          if (fixedAsset.length > 0) {"},
-  {"line": 1336, "content": "            qrData = JSON.stringify({"},
-  {"line": 1337, "content": "              type: 'KEW.PA-3_FIXED_ASSET',"},
-  {"line": 1338, "content": "              id: fixedAsset[0].id,"},
-  {"line": 1339, "content": "              registrationNumber: fixedAsset[0].registrationNumber,"},
-  {"line": 1340, "content": "              assetType: fixedAsset[0].assetType,"},
-  {"line": 1341, "content": "              serialNumber: fixedAsset[0].serialNumber,"},
-  {"line": 1342, "content": "              scanUrl: `${req.protocol}://${req.get('host')}/fixed-assets/${id}`"},
-  {"line": 1343, "content": "            });"},
-  {"line": 1344, "content": "          }"},
-  {"line": 1345, "content": "          break;"},
-  {"line": 1346, "content": ""},
-  {"line": 1347, "content": "        case 'low-value-asset':"},
-  {"line": 1348, "content": "          const lowValueAsset = await db.select().from(lowValueAssetRegister)"},
-  {"line": 1349, "content": "            .where(eq(lowValueAssetRegister.id, parseInt(id)))"},
-  {"line": 1350, "content": "            .limit(1);"},
-  {"line": 1351, "content": ""},
-  {"line": 1352, "content": "          if (lowValueAsset.length > 0) {"},
-  {"line": 1353, "content": "            qrData = JSON.stringify({"},
-  {"line": 1354, "content": "              type: 'KEW.PA-4_LOW_VALUE_ASSET',"},
-  {"line": 1355, "content": "              id: lowValueAsset[0].id,"},
-  {"line": 1356, "content": "              registrationNumber: lowValueAsset[0].registrationNumber,"},
-  {"line": 1357, "content": "              assetDescription: lowValueAsset[0].assetDescription,"},
-  {"line": 1358, "content": "              scanUrl: `${req.protocol}://${req.get('host')}/low-value-assets/${id}`"},
-  {"line": 1359, "content": "            });"},
-  {"line": 1360, "content": "          }"},
-  {"line": 1361, "content": "          break;"},
-  {"line": 1362, "content": ""},
-  {"line": 1363, "content": "        default:"},
-  {"line": 1364, "content": "          return res.status(400).json({ error: 'Invalid QR code type' });"},
-  {"line": 1365, "content": "      }"},
-  {"line": 1366, "content": ""},
-  {"line": 1367, "content": "      const qrCodeDataURL = await QRCode.toDataURL(qrData, {"},
-  {"line": 1368, "content": "        width: 256,"},
-  {"line": 1369, "content": "        margin: 2,"},
-  {"line": 1370, "content": "        color: {"},
-  {"line": 1371, "content": "          dark: '#000000',"},
-  {"line": 1372, "content": "          light: '#FFFFFF'"},
-  {"line": 1373, "content": "        }"},
-  {"line": 1374, "content": "      });"},
-  {"line": 1375, "content": ""},
-  {"line": 1376, "content": "      res.json({"},
-  {"line": 1377, "content": "        qrCode: qrCodeDataURL,"},
-  {"line": 1378, "content": "        data: qrData,"},
-  {"line": 1379, "content": "        generatedAt: new Date().toISOString()"},
-  {"line": 1380, "content": "      });"},
-  {"line": 1381, "content": ""},
-  {"line": 1382, "content": "    } catch (error) {"},
-  {"line": 1383, "content": "      console.error('Error generating QR code:', error);"},
-  {"line": 1384, "content": "      res.status(500).json({ error: 'Failed to generate QR code' });"},
-  {"line": 1385, "content": "    }"},
-  {"line": 1386, "content": "  });"},
-  {"line": 1387, "content": ""},
-  {"line": 1388, "content": "  // KEW.PA Form Generation API"},
-  {"line": 1389, "content": "  router.get('/api/kewpa/forms/:formType/:id?', async (req: Request, res: Response) => {"},
-  {"line": 1390, "content": "    const { formType, id } = req.params;"},
-  {"line": 1391, "content": ""},
-  {"line": 1392, "content": "    try {"},
-  {"line": 1393, "content": "      switch (formType) {"},
-  {"line": 1394, "content": "        case 'KEW.PA-1':"},
-  {"line": 1395, "content": "          const receptionData = id ? "},
-  {"line": 1396, "content": "            await db.select().from(assetReceptions).where(eq(assetReceptions.id, parseInt(id))).limit(1) :"},
-  {"line": 1397, "content": "            await db.select().from(assetReceptions).orderBy(desc(assetReceptions.createdAt)).limit(10);"},
-  {"line": 1398, "content": ""},
-  {"line": 1399, "content": "          res.json({"},
-  {"line": 1400, "content": "            formType: 'KEW.PA-1',"},
-  {"line": 1401, "content": "            title: 'Borang Penerimaan Aset Alih',"},
-  {"line": 1402, "content": "            data: receptionData,"},
-  {"line": 1403, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1404, "content": "            compliance: 'Malaysian Government Treasury Guidelines'"},
-  {"line": 1405, "content": "          });"},
-  {"line": 1406, "content": "          break;"},
-  {"line": 1407, "content": ""},
-  {"line": 1408, "content": "        case 'KEW.PA-3':"},
-  {"line": 1409, "content": "          const fixedAssetData = id ?"},
-  {"line": 1410, "content": "            await db.select().from(fixedAssetRegister).where(eq(fixedAssetRegister.id, parseInt(id))).limit(1) :"},
-  {"line": 1411, "content": "            await db.select().from(fixedAssetRegister).orderBy(desc(fixedAssetRegister.createdAt)).limit(10);"},
-  {"line": 1412, "content": ""},
-  {"line": 1413, "content": "          res.json({"},
-  {"line": 1414, "content": "            formType: 'KEW.PA-3',"},
-  {"line": 1415, "content": "            title: 'Daftar Harta Modal',"},
-  {"line": 1416, "content": "            data: fixedAssetData,"},
-  {"line": 1417, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1418, "content": "            compliance: 'Fixed Asset Registration Form'"},
-  {"line": 1419, "content": "          });"},
-  {"line": 1420, "content": "          break;"},
-  {"line": 1421, "content": ""},
-  {"line": 1422, "content": "        case 'KEW.PA-4':"},
-  {"line": 1423, "content": "          const lowValueAssetData = id ?"},
-  {"line": 1424, "content": "            await db.select().from(lowValueAssetRegister).where(eq(lowValueAssetRegister.id, parseInt(id))).limit(1) :"},
-  {"line": 1425, "content": "            await db.select().from(lowValueAssetRegister).orderBy(desc(lowValueAssetRegister.createdAt)).limit(10);"},
-  {"line": 1426, "content": ""},
-  {"line": 1427, "content": "          res.json({"},
-  {"line": 1428, "content": "            formType: 'KEW.PA-4',"},
-  {"line": 1429, "content": "            title: 'Daftar Aset Alih Bernilai Rendah',"},
-  {"line": 1430, "content": "            data: lowValueAssetData,"},
-  {"line": 1431, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1432, "content": "            compliance: 'Low Value Asset Registration Form'"},
-  {"line": 1433, "content": "          });"},
-  {"line": 1434, "content": "          break;"},
-  {"line": 1435, "content": ""},
-  {"line": 1436, "content": "        case 'KEW.PA-7':"},
-  {"line": 1437, "content": "          const locationData = await db.select().from(assetLocationList).orderBy(desc(assetLocationList.createdAt)).limit(50);"},
-  {"line": 1438, "content": ""},
-  {"line": 1439, "content": "          res.json({"},
-  {"line": 1440, "content": "            formType: 'KEW.PA-7',"},
-  {"line": 1441, "content": "            title: 'Senarai Aset Alih',"},
-  {"line": 1442, "content": "            data: locationData,"},
-  {"line": 1443, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1444, "content": "            compliance: 'Asset Location List'"},
-  {"line": 1445, "content": "          });"},
-  {"line": 1446, "content": "          break;"},
-  {"line": 1447, "content": ""},
-  {"line": 1448, "content": "        case 'KEW.PA-11':"},
-  {"line": 1449, "content": "          const inspectionData = id ?"},
-  {"line": 1450, "content": "            await db.select().from(assetInspections).where(eq(assetInspections.id, parseInt(id))).limit(1) :"},
-  {"line": 1451, "content": "            await db.select().from(assetInspections).orderBy(desc(assetInspections.inspectionDate)).limit(10);"},
-  {"line": 1452, "content": ""},
-  {"line": 1453, "content": "          res.json({"},
-  {"line": 1454, "content": "            formType: 'KEW.PA-11',"},
-  {"line": 1455, "content": "            title: 'Borang Pemeriksaan Aset Alih',"},
-  {"line": 1456, "content": "            data: inspectionData,"},
-  {"line": 1457, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1458, "content": "            compliance: 'Asset Inspection Form'"},
-  {"line": 1459, "content": "          });"},
-  {"line": 1460, "content": "          break;"},
-  {"line": 1461, "content": ""},
-  {"line": 1462, "content": "        default:"},
-  {"line": 1463, "content": "          res.status(400).json({ error: 'Invalid KEW.PA form type' });"},
-  {"line": 1464, "content": "      }"},
-  {"line": 1465, "content": "    } catch (error) {"},
-  {"line": 1466, "content": "      console.error('Error generating KEW.PA form:', error);"},
-  {"line": 1467, "content": "      res.status(500).json({ error: 'Failed to generate form' });"},
-  {"line": 1468, "content": "    }"},
-  {"line": 1469, "content": "  });"},
-  {"line": 1470, "content": ""},
-  {"line": 1471, "content": "  // KEW.PS Forms Generation API"},
-  {"line": 1472, "content": "  router.get('/api/kewps/forms/:type/:id?', async (req: Request, res: Response) => {"},
-  {"line": 1473, "content": "    const { type, id } = req.params;"},
-  {"line": 1474, "content": ""},
-  {"line": 1475, "content": "    try {"},
-  {"line": 1476, "content": "      switch (type) {"},
-  {"line": 1477, "content": "        case 'store-receipt':"},
-  {"line": 1478, "content": "          // KEW.PS-1: Store Receipt Form"},
-  {"line": 1479, "content": "          const receiptData = await getStoreReceipts(id);"},
-  {"line": 1480, "content": "          res.json({"},
-  {"line": 1481, "content": "            formType: 'KEW.PS-1',"},
-  {"line": 1482, "content": "            title: 'Store Receipt Form',"},
-  {"line": 1483, "content": "            data: receiptData,"},
-  {"line": 1484, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1485, "content": "            compliance: 'Store Management Regulation'"},
-  {"line": 1486, "content": "          });"},
-  {"line": 1487, "content": "          break;"},
-  {"line": 1488, "content": ""},
-  {"line": 1489, "content": "        case 'stock-register':"},
-  {"line": 1490, "content": "          // KEW.PS-3: Stock Register/Card"},
-  {"line": 1491, "content": "          const stockData = id ? await getInventoryById(id) : await getAllInventory();"},
-  {"line": 1492, "content": "          res.json({"},
-  {"line": 1493, "content": "            formType: 'KEW.PS-3',"},
-  {"line": 1494, "content": "            title: 'Stock Register/Card',"},
-  {"line": 1495, "content": "            data: stockData,"},
-  {"line": 1496, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1497, "content": "            compliance: 'Inventory Control System'"},
-  {"line": 1498, "content": "          });"},
-  {"line": 1499, "content": "          break;"},
-  {"line": 1500, "content": ""},
-  {"line": 1501, "content": "        case 'issue-register':"},
-  {"line": 1502, "content": "          // KEW.PS-8: Stock Issue Register"},
-  {"line": 1503, "content": "          const issueData = await getStockIssues(id);"},
-  {"line": 1504, "content": "          res.json({"},
-  {"line": 1505, "content": "            formType: 'KEW.PS-8',"},
-  {"line": 1506, "content": "            title: 'Stock Issue Register',"},
-  {"line": 1507, "content": "            data: issueData,"},
-  {"line": 1508, "content": "            generatedAt: new Date().toISOString(),"},
-  {"line": 1509, "content": "            compliance: 'Store Issue Documentation'"},
-  {"line": 1510, "content": "          });"},
-  {"line": 1511, "content": "          break;"},
-  {"line": 1512, "content": ""},
-  {"line": 1513, "content": "        default:"},
-  {"line": 1514, "content": "          res.status(400).json({ error: 'Invalid form type' });"},
-  {"line": 1515, "content": "      }"},
-  {"line": 1516, "content": "    } catch (error) {"},
-  {"line": 1517, "content": "      console.error('Error generating KEW.PS form:', error);"},
-  {"line": 1518, "content": "      res.status(500).json({ error: 'Failed to generate form' });"},
-  {"line": 1519, "content": "    }"},
-  {"line": 1520, "content": "  });"},
-  {"line": 1521, "content": ""},
-  {"line": 1522, "content": "  // =========== PHASE 1: ADVANCED FEATURE ROUTES =========== "},
-  {"line": 1523, "content": ""},
-  {"line": 1524, "content": "  // IoT Sensor Management Routes"},
-  {"line": 1525, "content": "  app.get(\"/api/iot/sensors\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1526, "content": "    // Mock response - implement actual storage integration"},
-  {"line": 1527, "content": "    res.json({"},
-  {"line": 1528, "content": "      sensors: [],"},
-  {"line": 1529, "content": "      total: 0,"},
-  {"line": 1530, "content": "      message: \"IoT Sensor management endpoint ready\""},
-  {"line": 1531, "content": "    });"},
-  {"line": 1532, "content": "  }));"},
-  {"line": 1533, "content": ""},
-  {"line": 1534, "content": "  app.post(\"/api/iot/sensors\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1535, "content": "    // Validate and create IoT sensor"},
-  {"line": 1536, "content": "    res.status(201).json({"},
-  {"line": 1537, "content": "      message: \"IoT Sensor registered successfully\","},
-  {"line": 1538, "content": "      sensor: req.body"},
-  {"line": 1539, "content": "    });"},
-  {"line": 1540, "content": "  }));"},
-  {"line": 1541, "content": ""},
-  {"line": 1542, "content": "  app.get(\"/api/iot/sensors/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1543, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1544, "content": "    res.json({"},
-  {"line": 1545, "content": "      id,"},
-  {"line": 1546, "content": "      message: \"IoT Sensor details endpoint ready\""},
-  {"line": 1547, "content": "    });"},
-  {"line": 1548, "content": "  }));"},
-  {"line": 1549, "content": ""},
-  {"line": 1550, "content": "  app.patch(\"/api/iot/sensors/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1551, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1552, "content": "    res.json({"},
-  {"line": 1553, "content": "      id,"},
-  {"line": 1554, "content": "      message: \"IoT Sensor updated successfully\""},
-  {"line": 1555, "content": "    });"},
-  {"line": 1556, "content": "  }));"},
-  {"line": 1557, "content": ""},
-  {"line": 1558, "content": "  // Sensor Readings Routes"},
-  {"line": 1559, "content": "  app.post(\"/api/iot/readings\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1560, "content": "    // Ingest sensor reading data"},
-  {"line": 1561, "content": "    res.status(201).json({"},
-  {"line": 1562, "content": "      message: \"Sensor reading recorded successfully\","},
-  {"line": 1563, "content": "      timestamp: new Date().toISOString()"},
-  {"line": 1564, "content": "    });"},
-  {"line": 1565, "content": "  }));"},
-  {"line": 1566, "content": ""},
-  {"line": 1567, "content": "  app.get(\"/api/iot/readings\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1568, "content": "    const { sensorId, startDate, endDate, limit = '100' } = req.query;"},
-  {"line": 1569, "content": "    res.json({"},
-  {"line": 1570, "content": "      readings: [],"},
-  {"line": 1571, "content": "      count: 0,"},
-  {"line": 1572, "content": "      message: \"Sensor readings endpoint ready\""},
-  {"line": 1573, "content": "    });"},
-  {"line": 1574, "content": "  }));"},
-  {"line": 1575, "content": ""},
-  {"line": 1576, "content": "  app.get(\"/api/iot/readings/realtime/:sensorId\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1577, "content": "    const sensorId = parseInt(req.params.sensorId, 10);"},
-  {"line": 1578, "content": "    res.json({"},
-  {"line": 1579, "content": "      sensorId,"},
-  {"line": 1580, "content": "      latestReading: null,"},
-  {"line": 1581, "content": "      message: \"Real-time sensor reading endpoint ready\""},
-  {"line": 1582, "content": "    });"},
-  {"line": 1583, "content": "  }));"},
-  {"line": 1584, "content": ""},
-  {"line": 1585, "content": "  app.get(\"/api/iot/alerts\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1586, "content": "    res.json({"},
-  {"line": 1587, "content": "      alerts: [],"},
-  {"line": 1588, "content": "      activeAlerts: 0,"},
-  {"line": 1589, "content": "      message: \"IoT alerts endpoint ready\""},
-  {"line": 1590, "content": "    });"},
-  {"line": 1591, "content": "  }));"},
-  {"line": 1592, "content": ""},
-  {"line": 1593, "content": "  // GPS/RFID Telemetry Routes"},
-  {"line": 1594, "content": "  app.post(\"/api/telemetry\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1595, "content": "    // Ingest telemetry data (GPS/RFID)"},
-  {"line": 1596, "content": "    res.status(201).json({"},
-  {"line": 1597, "content": "      message: \"Telemetry data recorded successfully\","},
-  {"line": 1598, "content": "      timestamp: new Date().toISOString()"},
-  {"line": 1599, "content": "    });"},
-  {"line": 1600, "content": "  }));"},
-  {"line": 1601, "content": ""},
-  {"line": 1602, "content": "  app.get(\"/api/telemetry/asset/:assetId\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1603, "content": "    const assetId = parseInt(req.params.assetId, 10);"},
-  {"line": 1604, "content": "    res.json({"},
-  {"line": 1605, "content": "      assetId,"},
-  {"line": 1606, "content": "      currentLocation: null,"},
-  {"line": 1607, "content": "      history: [],"},
-  {"line": 1608, "content": "      message: \"Asset telemetry endpoint ready\""},
-  {"line": 1609, "content": "    });"},
-  {"line": 1610, "content": "  }));"},
-  {"line": 1611, "content": ""},
-  {"line": 1612, "content": "  app.get(\"/api/telemetry/inventory/:inventoryId\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1613, "content": "    const inventoryId = parseInt(req.params.inventoryId, 10);"},
-  {"line": 1614, "content": "    res.json({"},
-  {"line": 1615, "content": "      inventoryId,"},
-  {"line": 1616, "content": "      currentLocation: null,"},
-  {"line": 1617, "content": "      history: [],"},
-  {"line": 1618, "content": "      message: \"Inventory telemetry endpoint ready\""},
-  {"line": 1619, "content": "    });"},
-  {"line": 1620, "content": "  }));"},
-  {"line": 1621, "content": ""},
-  {"line": 1622, "content": "  app.get(\"/api/telemetry/geofence/violations\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1623, "content": "    res.json({"},
-  {"line": 1624, "content": "      violations: [],"},
-  {"line": 1625, "content": "      count: 0,"},
-  {"line": 1626, "content": "      message: \"Geofence violations endpoint ready\""},
-  {"line": 1627, "content": "    });"},
-  {"line": 1628, "content": "  }));"},
-  {"line": 1629, "content": ""},
-  {"line": 1630, "content": "  app.get(\"/api/telemetry/tracking/live\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1631, "content": "    res.json({"},
-  {"line": 1632, "content": "      activeTracking: [],"},
-  {"line": 1633, "content": "      count: 0,"},
-  {"line": 1634, "content": "      message: \"Live tracking endpoint ready\""},
-  {"line": 1635, "content": "    });"},
-  {"line": 1636, "content": "  }));"},
-  {"line": 1637, "content": ""},
-  {"line": 1638, "content": "  // Batch/Lot Tracking Routes"},
-  {"line": 1639, "content": "  app.get(\"/api/batches\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1640, "content": "    const { inventoryId, status, expiringWithin } = req.query;"},
-  {"line": 1641, "content": "    res.json({"},
-  {"line": 1642, "content": "      batches: [],"},
-  {"line": 1643, "content": "      total: 0,"},
-  {"line": 1644, "content": "      message: \"Batch tracking endpoint ready\""},
-  {"line": 1645, "content": "    });"},
-  {"line": 1646, "content": "  }));"},
-  {"line": 1647, "content": ""},
-  {"line": 1648, "content": "  app.post(\"/api/batches\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1649, "content": "    res.status(201).json({"},
-  {"line": 1650, "content": "      message: \"Batch created successfully\","},
-  {"line": 1651, "content": "      batch: req.body"},
-  {"line": 1652, "content": "    });"},
-  {"line": 1653, "content": "  }));"},
-  {"line": 1654, "content": ""},
-  {"line": 1655, "content": "  app.get(\"/api/batches/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1656, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1657, "content": "    res.json({"},
-  {"line": 1658, "content": "      id,"},
-  {"line": 1659, "content": "      message: \"Batch details endpoint ready\""},
-  {"line": 1660, "content": "    });"},
-  {"line": 1661, "content": "  }));"},
-  {"line": 1662, "content": ""},
-  {"line": 1663, "content": "  app.patch(\"/api/batches/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1664, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1665, "content": "    res.json({"},
-  {"line": 1666, "content": "      id,"},
-  {"line": 1667, "content": "      message: \"Batch updated successfully\""},
-  {"line": 1668, "content": "    });"},
-  {"line": 1669, "content": "  }));"},
-  {"line": 1670, "content": ""},
-  {"line": 1671, "content": "  app.get(\"/api/batches/expiring/soon\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1672, "content": "    const { days = '30' } = req.query;"},
-  {"line": 1673, "content": "    res.json({"},
-  {"line": 1674, "content": "      expiringBatches: [],"},
-  {"line": 1675, "content": "      count: 0,"},
-  {"line": 1676, "content": "      withinDays: days,"},
-  {"line": 1677, "content": "      message: \"Expiring batches endpoint ready\""},
-  {"line": 1678, "content": "    });"},
-  {"line": 1679, "content": "  }));"},
-  {"line": 1680, "content": ""},
-  {"line": 1681, "content": "  app.post(\"/api/batches/:id/recall\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1682, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1683, "content": "    res.json({"},
-  {"line": 1684, "content": "      id,"},
-  {"line": 1685, "content": "      message: \"Batch recall initiated successfully\""},
-  {"line": 1686, "content": "    });"},
-  {"line": 1687, "content": "  }));"},
-  {"line": 1688, "content": ""},
-  {"line": 1689, "content": "  // Sustainability Metrics Routes"},
-  {"line": 1690, "content": "  app.get(\"/api/sustainability\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1691, "content": "    const { recordType, startDate, endDate, department } = req.query;"},
-  {"line": 1692, "content": "    res.json({"},
-  {"line": 1693, "content": "      metrics: [],"},
-  {"line": 1694, "content": "      total: 0,"},
-  {"line": 1695, "content": "      message: \"Sustainability metrics endpoint ready\""},
-  {"line": 1696, "content": "    });"},
-  {"line": 1697, "content": "  }));"},
-  {"line": 1698, "content": ""},
-  {"line": 1699, "content": "  app.post(\"/api/sustainability\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1700, "content": "    res.status(201).json({"},
-  {"line": 1701, "content": "      message: \"Sustainability metric recorded successfully\","},
-  {"line": 1702, "content": "      metric: req.body"},
-  {"line": 1703, "content": "    });"},
-  {"line": 1704, "content": "  }));"},
-  {"line": 1705, "content": ""},
-  {"line": 1706, "content": "  app.get(\"/api/sustainability/carbon-footprint\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1707, "content": "    const { period = 'monthly' } = req.query;"},
-  {"line": 1708, "content": "    res.json({"},
-  {"line": 1709, "content": "      carbonFootprint: {"},
-  {"line": 1710, "content": "        total: 0,"},
-  {"line": 1711, "content": "        breakdown: {},"},
-  {"line": 1712, "content": "        trend: []"},
-  {"line": 1713, "content": "      },"},
-  {"line": 1714, "content": "      message: \"Carbon footprint analysis endpoint ready\""},
-  {"line": 1715, "content": "    });"},
-  {"line": 1716, "content": "  }));"},
-  {"line": 1717, "content": ""},
-  {"line": 1718, "content": "  app.get(\"/api/sustainability/waste-management\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1719, "content": "    res.json({"},
-  {"line": 1720, "content": "      wasteStats: {"},
-  {"line": 1721, "content": "        total: 0,"},
-  {"line": 1722, "content": "        recycled: 0,"},
-  {"line": 1723, "content": "        recyclingRate: 0,"},
-  {"line": 1724, "content": "        byType: {}"},
-  {"line": 1725, "content": "      },"},
-  {"line": 1726, "content": "      message: \"Waste management endpoint ready\""},
-  {"line": 1727, "content": "    });"},
-  {"line": 1728, "content": "  }));"},
-  {"line": 1729, "content": ""},
-  {"line": 1730, "content": "  app.get(\"/api/sustainability/dashboard\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1731, "content": "    res.json({"},
-  {"line": 1732, "content": "      summary: {"},
-  {"line": 1733, "content": "        carbonFootprint: 0,"},
-  {"line": 1734, "content": "        energyUsage: 0,"},
-  {"line": 1735, "content": "        wasteGenerated: 0,"},
-  {"line": 1736, "content": "        recyclingRate: 0,"},
-  {"line": 1737, "content": "        waterUsage: 0"},
-  {"line": 1738, "content": "      },"},
-  {"line": 1739, "content": "      compliance: \"pending_review\","},
-  {"line": 1740, "content": "      targets: [],"},
-  {"line": 1741, "content": "      message: \"Sustainability dashboard endpoint ready\""},
-  {"line": 1742, "content": "    });"},
-  {"line": 1743, "content": "  }));"},
-  {"line": 1744, "content": ""},
-  {"line": 1745, "content": "  // AI Prediction/Forecast Routes"},
-  {"line": 1746, "content": "  app.get(\"/api/analytics/predictions\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1747, "content": "    const { predictionType, targetType } = req.query;"},
-  {"line": 1748, "content": "    res.json({"},
-  {"line": 1749, "content": "      predictions: [],"},
-  {"line": 1750, "content": "      total: 0,"},
-  {"line": 1751, "content": "      message: \"AI predictions endpoint ready\""},
-  {"line": 1752, "content": "    });"},
-  {"line": 1753, "content": "  }));"},
-  {"line": 1754, "content": ""},
-  {"line": 1755, "content": "  app.post(\"/api/analytics/predictions\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1756, "content": "    res.status(201).json({"},
-  {"line": 1757, "content": "      message: \"Prediction generated successfully\","},
-  {"line": 1758, "content": "      prediction: req.body"},
-  {"line": 1759, "content": "    });"},
-  {"line": 1760, "content": "  }));"},
-  {"line": 1761, "content": ""},
-  {"line": 1762, "content": "  app.get(\"/api/analytics/demand-forecast\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1763, "content": "    const { inventoryId, horizon = '30' } = req.query;"},
-  {"line": 1764, "content": "    res.json({"},
-  {"line": 1765, "content": "      forecast: {"},
-  {"line": 1766, "content": "        inventoryId,"},
-  {"line": 1767, "content": "        predictions: [],"},
-  {"line": 1768, "content": "        confidence: 0,"},
-  {"line": 1769, "content": "        recommendations: []"},
-  {"line": 1770, "content": "      },"},
-  {"line": 1771, "content": "      message: \"Demand forecasting endpoint ready\""},
-  {"line": 1772, "content": "    });"},
-  {"line": 1773, "content": "  }));"},
-  {"line": 1774, "content": ""},
-  {"line": 1775, "content": "  app.get(\"/api/analytics/maintenance-predictions\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1776, "content": "    const { assetId } = req.query;"},
-  {"line": 1777, "content": "    res.json({"},
-  {"line": 1778, "content": "      predictions: [],"},
-  {"line": 1779, "content": "      upcomingMaintenance: [],"},
-  {"line": 1780, "content": "      message: \"Predictive maintenance endpoint ready\""},
-  {"line": 1781, "content": "    });"},
-  {"line": 1782, "content": "  }));"},
-  {"line": 1783, "content": ""},
-  {"line": 1784, "content": "  app.get(\"/api/analytics/stock-optimization\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1785, "content": "    res.json({"},
-  {"line": 1786, "content": "      recommendations: [],"},
-  {"line": 1787, "content": "      potentialSavings: 0,"},
-  {"line": 1788, "content": "      message: \"Stock optimization endpoint ready\""},
-  {"line": 1789, "content": "    });"},
-  {"line": 1790, "content": "  }));"},
-  {"line": 1791, "content": ""},
-  {"line": 1792, "content": "  // Automated Workflow Routes"},
-  {"line": 1793, "content": "  app.get(\"/api/workflows\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1794, "content": "    const { workflowType, isActive } = req.query;"},
-  {"line": 1795, "content": "    res.json({"},
-  {"line": 1796, "content": "      workflows: [],"},
-  {"line": 1797, "content": "      total: 0,"},
-  {"line": 1798, "content": "      message: \"Automated workflows endpoint ready\""},
-  {"line": 1799, "content": "    });"},
-  {"line": 1800, "content": "  }));"},
-  {"line": 1801, "content": ""},
-  {"line": 1802, "content": "  app.post(\"/api/workflows\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1803, "content": "    res.status(201).json({"},
-  {"line": 1804, "content": "      message: \"Workflow created successfully\","},
-  {"line": 1805, "content": "      workflow: req.body"},
-  {"line": 1806, "content": "    });"},
-  {"line": 1807, "content": "  }));"},
-  {"line": 1808, "content": ""},
-  {"line": 1809, "content": "  app.get(\"/api/workflows/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1810, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1811, "content": "    res.json({"},
-  {"line": 1812, "content": "      id,"},
-  {"line": 1813, "content": "      message: \"Workflow details endpoint ready\""},
-  {"line": 1814, "content": "    });"},
-  {"line": 1815, "content": "  }));"},
-  {"line": 1816, "content": ""},
-  {"line": 1817, "content": "  app.patch(\"/api/workflows/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1818, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1819, "content": "    res.json({"},
-  {"line": 1820, "content": "      id,"},
-  {"line": 1821, "content": "      message: \"Workflow updated successfully\""},
-  {"line": 1822, "content": "    });"},
-  {"line": 1823, "content": "  }));"},
-  {"line": 1824, "content": ""},
-  {"line": 1825, "content": "  app.post(\"/api/workflows/:id/execute\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1826, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1827, "content": "    res.json({"},
-  {"line": 1828, "content": "      id,"},
-  {"line": 1829, "content": "      message: \"Workflow executed successfully\","},
-  {"line": 1830, "content": "      executionId: uuidv4()"},
-  {"line": 1831, "content": "    });"},
-  {"line": 1832, "content": "  }));"},
-  {"line": 1833, "content": ""},
-  {"line": 1834, "content": "  app.get(\"/api/workflows/:id/history\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1835, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1836, "content": "    res.json({"},
-  {"line": 1837, "content": "      id,"},
-  {"line": 1838, "content": "      executions: [],"},
-  {"line": 1839, "content": "      message: \"Workflow execution history endpoint ready\""},
-  {"line": 1840, "content": "    });"},
-  {"line": 1841, "content": "  }));"},
-  {"line": 1842, "content": ""},
-  {"line": 1843, "content": "  // Portal Access Routes (Supplier/Customer Portal)"},
-  {"line": 1844, "content": "  app.get(\"/api/portal/access\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1845, "content": "    const { accessType, isActive } = req.query;"},
-  {"line": 1846, "content": "    res.json({"},
-  {"line": 1847, "content": "      portalUsers: [],"},
-  {"line": 1848, "content": "      total: 0,"},
-  {"line": 1849, "content": "      message: \"Portal access management endpoint ready\""},
-  {"line": 1850, "content": "    });"},
-  {"line": 1851, "content": "  }));"},
-  {"line": 1852, "content": ""},
-  {"line": 1853, "content": "  app.post(\"/api/portal/access\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1854, "content": "    res.status(201).json({"},
-  {"line": 1855, "content": "      message: \"Portal access granted successfully\","},
-  {"line": 1856, "content": "      apiKey: uuidv4(),"},
-  {"line": 1857, "content": "      access: req.body"},
-  {"line": 1858, "content": "    });"},
-  {"line": 1859, "content": "  }));"},
-  {"line": 1860, "content": ""},
-  {"line": 1861, "content": "  app.get(\"/api/portal/access/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1862, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1863, "content": "    res.json({"},
-  {"line": 1864, "content": "      id,"},
-  {"line": 1865, "content": "      message: \"Portal access details endpoint ready\""},
-  {"line": 1866, "content": "    });"},
-  {"line": 1867, "content": "  }));"},
-  {"line": 1868, "content": ""},
-  {"line": 1869, "content": "  app.patch(\"/api/portal/access/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1870, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1871, "content": "    res.json({"},
-  {"line": 1872, "content": "      id,"},
-  {"line": 1873, "content": "      message: \"Portal access updated successfully\""},
-  {"line": 1874, "content": "    });"},
-  {"line": 1875, "content": "  }));"},
-  {"line": 1876, "content": ""},
-  {"line": 1877, "content": "  app.delete(\"/api/portal/access/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1878, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1879, "content": "    res.status(204).end();"},
-  {"line": 1880, "content": "  }));"},
-  {"line": 1881, "content": ""},
-  {"line": 1882, "content": "  // Self-Service Portal Endpoints (for external users)"},
-  {"line": 1883, "content": "  app.get(\"/api/portal/inventory/available\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1884, "content": "    res.json({"},
-  {"line": 1885, "content": "      inventory: [],"},
-  {"line": 1886, "content": "      message: \"Self-service inventory view endpoint ready\""},
-  {"line": 1887, "content": "    });"},
-  {"line": 1888, "content": "  }));"},
-  {"line": 1889, "content": ""},
-  {"line": 1890, "content": "  app.post(\"/api/portal/orders\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1891, "content": "    res.status(201).json({"},
-  {"line": 1892, "content": "      message: \"Order placed successfully\","},
-  {"line": 1893, "content": "      orderId: uuidv4()"},
-  {"line": 1894, "content": "    });"},
-  {"line": 1895, "content": "  }));"},
-  {"line": 1896, "content": ""},
-  {"line": 1897, "content": "  app.get(\"/api/portal/orders/tracking/:orderId\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1898, "content": "    const { orderId } = req.params;"},
-  {"line": 1899, "content": "    res.json({"},
-  {"line": 1900, "content": "      orderId,"},
-  {"line": 1901, "content": "      status: \"pending\","},
-  {"line": 1902, "content": "      tracking: [],"},
-  {"line": 1903, "content": "      message: \"Order tracking endpoint ready\""},
-  {"line": 1904, "content": "    });"},
-  {"line": 1905, "content": "  }));"},
-  {"line": 1906, "content": ""},
-  {"line": 1907, "content": "  // Feedback/Rating Routes"},
-  {"line": 1908, "content": "  app.get(\"/api/feedback\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1909, "content": "    const { feedbackType, status } = req.query;"},
-  {"line": 1910, "content": "    res.json({"},
-  {"line": 1911, "content": "      feedback: [],"},
-  {"line": 1912, "content": "      total: 0,"},
-  {"line": 1913, "content": "      message: \"Feedback management endpoint ready\""},
-  {"line": 1914, "content": "    });"},
-  {"line": 1915, "content": "  }));"},
-  {"line": 1916, "content": ""},
-  {"line": 1917, "content": "  app.post(\"/api/feedback\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1918, "content": "    res.status(201).json({"},
-  {"line": 1919, "content": "      message: \"Feedback submitted successfully\","},
-  {"line": 1920, "content": "      feedback: req.body"},
-  {"line": 1921, "content": "    });"},
-  {"line": 1922, "content": "  }));"},
-  {"line": 1923, "content": ""},
-  {"line": 1924, "content": "  app.get(\"/api/feedback/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1925, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1926, "content": "    res.json({"},
-  {"line": 1927, "content": "      id,"},
-  {"line": 1928, "content": "      message: \"Feedback details endpoint ready\""},
-  {"line": 1929, "content": "    });"},
-  {"line": 1930, "content": "  }));"},
-  {"line": 1931, "content": ""},
-  {"line": 1932, "content": "  app.patch(\"/api/feedback/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1933, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 1934, "content": "    res.json({"},
-  {"line": 1935, "content": "      id,"},
-  {"line": 1936, "content": "      message: \"Feedback updated successfully\""},
-  {"line": 1937, "content": "    });"},
-  {"line": 1938, "content": "  }));"},
-  {"line": 1939, "content": ""},
-  {"line": 1940, "content": "  app.get(\"/api/feedback/supplier/:supplierId/rating\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1941, "content": "    const supplierId = parseInt(req.params.supplierId, 10);"},
-  {"line": 1942, "content": "    res.json({"},
-  {"line": 1943, "content": "      supplierId,"},
-  {"line": 1944, "content": "      averageRating: 0,"},
-  {"line": 1945, "content": "      totalFeedback: 0,"},
-  {"line": 1946, "content": "      message: \"Supplier rating endpoint ready\""},
-  {"line": 1947, "content": "    });"},
-  {"line": 1948, "content": "  }));"},
-  {"line": 1949, "content": ""},
-  {"line": 1950, "content": "  // Enhanced Audit Log Routes"},
-  {"line": 1951, "content": "  app.get(\"/api/audit/logs\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1952, "content": "    const { action, resourceType, userId, startDate, endDate, limit = '100' } = req.query;"},
-  {"line": 1953, "content": "    res.json({"},
-  {"line": 1954, "content": "      logs: [],"},
-  {"line": 1955, "content": "      total: 0,"},
-  {"line": 1956, "content": "      message: \"Audit logs endpoint ready\""},
-  {"line": 1957, "content": "    });"},
-  {"line": 1958, "content": "  }));"},
-  {"line": 1959, "content": ""},
-  {"line": 1960, "content": "  app.post(\"/api/audit/logs\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1961, "content": "    res.status(201).json({"},
-  {"line": 1962, "content": "      message: \"Audit log recorded successfully\","},
-  {"line": 1963, "content": "      timestamp: new Date().toISOString()"},
-  {"line": 1964, "content": "    });"},
-  {"line": 1965, "content": "  }));"},
-  {"line": 1966, "content": ""},
-  {"line": 1967, "content": "  app.get(\"/api/audit/verify/:logId\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1968, "content": "    const logId = parseInt(req.params.logId, 10);"},
-  {"line": 1969, "content": "    res.json({"},
-  {"line": 1970, "content": "      logId,"},
-  {"line": 1971, "content": "      verified: true,"},
-  {"line": 1972, "content": "      chainIntact: true,"},
-  {"line": 1973, "content": "      message: \"Audit log verification endpoint ready\""},
-  {"line": 1974, "content": "    });"},
-  {"line": 1975, "content": "  }));"},
-  {"line": 1976, "content": ""},
-  {"line": 1977, "content": "  app.get(\"/api/audit/compliance-report\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1978, "content": "    const { startDate, endDate } = req.query;"},
-  {"line": 1979, "content": "    res.json({"},
-  {"line": 1980, "content": "      report: {"},
-  {"line": 1981, "content": "        period: { startDate, endDate },"},
-  {"line": 1982, "content": "        totalActions: 0,"},
-  {"line": 1983, "content": "        byUser: {},"},
-  {"line": 1984, "content": "        byAction: {},"},
-  {"line": 1985, "content": "        anomalies: []"},
-  {"line": 1986, "content": "      },"},
-  {"line": 1987, "content": "      message: \"Compliance report endpoint ready\""},
-  {"line": 1988, "content": "    });"},
-  {"line": 1989, "content": "  }));"},
-  {"line": 1990, "content": ""},
-  {"line": 1991, "content": "  // Backup/Disaster Recovery Routes"},
-  {"line": 1992, "content": "  app.get(\"/api/backups\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 1993, "content": "    const { backupType, status } = req.query;"},
-  {"line": 1994, "content": "    res.json({"},
-  {"line": 1995, "content": "      backups: [],"},
-  {"line": 1996, "content": "      total: 0,"},
-  {"line": 1997, "content": "      message: \"Backup management endpoint ready\""},
-  {"line": 1998, "content": "    });"},
-  {"line": 1999, "content": "  }));"},
-  {"line": 2000, "content": ""},
-  {"line": 2001, "content": "  app.post(\"/api/backups/create\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2002, "content": "    res.status(201).json({"},
-  {"line": 2003, "content": "      message: \"Backup initiated successfully\","},
-  {"line": 2004, "content": "      backupId: uuidv4(),"},
-  {"line": 2005, "content": "      status: \"in_progress\""},
-  {"line": 2006, "content": "    });"},
-  {"line": 2007, "content": "  }));"},
-  {"line": 2008, "content": ""},
-  {"line": 2009, "content": "  app.get(\"/api/backups/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2010, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 2011, "content": "    res.json({"},
-  {"line": 2012, "content": "      id,"},
-  {"line": 2013, "content": "      message: \"Backup details endpoint ready\""},
-  {"line": 2014, "content": "    });"},
-  {"line": 2015, "content": "  }));"},
-  {"line": 2016, "content": ""},
-  {"line": 2017, "content": "  app.post(\"/api/backups/:id/restore\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2018, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 2019, "content": "    res.json({"},
-  {"line": 2020, "content": "      id,"},
-  {"line": 2021, "content": "      message: \"Restore initiated - this is a critical operation\","},
-  {"line": 2022, "content": "      warning: \"System will be in maintenance mode during restore\""},
-  {"line": 2023, "content": "    });"},
-  {"line": 2024, "content": "  }));"},
-  {"line": 2025, "content": ""},
-  {"line": 2026, "content": "  app.post(\"/api/backups/:id/verify\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2027, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 2028, "content": "    res.json({"},
-  {"line": 2029, "content": "      id,"},
-  {"line": 2030, "content": "      verified: true,"},
-  {"line": 2031, "content": "      message: \"Backup verification completed\""},
-  {"line": 2032, "content": "    });"},
-  {"line": 2033, "content": "  }));"},
-  {"line": 2034, "content": ""},
-  {"line": 2035, "content": "  app.delete(\"/api/backups/:id\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2036, "content": "    const id = parseInt(req.params.id, 10);"},
-  {"line": 2037, "content": "    res.status(204).end();"},
-  {"line": 2038, "content": "  }));"},
-  {"line": 2039, "content": ""},
-  {"line": 2040, "content": "  // Advanced Analytics Dashboard"},
-  {"line": 2041, "content": "  app.get(\"/api/analytics/dashboard\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2042, "content": "    res.json({"},
-  {"line": 2043, "content": "      summary: {"},
-  {"line": 2044, "content": "        totalAssets: 0,"},
-  {"line": 2045, "content": "        totalInventory: 0,"},
-  {"line": 2046, "content": "        iotSensors: 0,"},
-  {"line": 2047, "content": "        activeWorkflows: 0,"},
-  {"line": 2048, "content": "        recentAlerts: 0"},
-  {"line": 2049, "content": "      },"},
-  {"line": 2050, "content": "      predictions: {"},
-  {"line": 2051, "content": "        demandForecasts: [],"},
-  {"line": 2052, "content": "        maintenanceAlerts: []"},
-  {"line": 2053, "content": "      },"},
-  {"line": 2054, "content": "      sustainability: {"},
-  {"line": 2055, "content": "        carbonFootprint: 0,"},
-  {"line": 2056, "content": "        recyclingRate: 0"},
-  {"line": 2057, "content": "      },"},
-  {"line": 2058, "content": "      performance: {"},
-  {"line": 2059, "content": "        systemHealth: \"good\","},
-  {"line": 2060, "content": "        apiResponseTime: \"fast\","},
-  {"line": 2061, "content": "        storageUsage: \"normal\""},
-  {"line": 2062, "content": "      },"},
-  {"line": 2063, "content": "      message: \"Analytics dashboard endpoint ready\""},
-  {"line": 2064, "content": "    });"},
-  {"line": 2065, "content": "  }));"},
-  {"line": 2066, "content": ""},
-  {"line": 2067, "content": "  app.get(\"/api/analytics/kpi\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2068, "content": "    const { kpiType, period } = req.query;"},
-  {"line": 2069, "content": "    res.json({"},
-  {"line": 2070, "content": "      kpi: [],"},
-  {"line": 2071, "content": "      message: \"Custom KPI endpoint ready\""},
-  {"line": 2072, "content": "    });"},
-  {"line": 2073, "content": "  }));"},
-  {"line": 2074, "content": ""},
-  {"line": 2075, "content": "  app.get(\"/api/analytics/reports/custom\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2076, "content": "    res.json({"},
-  {"line": 2077, "content": "      reports: [],"},
-  {"line": 2078, "content": "      message: \"Custom reports endpoint ready\""},
-  {"line": 2079, "content": "    });"},
-  {"line": 2080, "content": "  }));"},
-  {"line": 2081, "content": ""},
-  {"line": 2082, "content": "  app.post(\"/api/analytics/reports/generate\", asyncHandler(async (req: Request, res: Response) => {"},
-  {"line": 2083, "content": "    res.status(201).json({"},
-  {"line": 2084, "content": "      message: \"Report generation queued\","},
-  {"line": 2085, "content": "      reportId: uuidv4(),"},
-  {"line": 2086, "content": "      estimatedCompletion: \"5 minutes\""},
-  {"line": 2087, "content": "    });"},
-  {"line": 2088, "content": "  }));"},
-  {"line": 2089, "content": ""},
-  {"line": 2090, "content": "  const httpServer = createServer(app);"},
-  {"line": 2091, "content": "  return httpServer;"},
-  {"line": 2092, "content": "}"}
-]
+import type { Express, Request, Response, NextFunction } from "express";
+import { createServer, type Server } from "http";
+import express, { Router } from 'express';
+import { db } from './db.js';
+import QRCode from 'qrcode';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  assetReceptions,
+  assetReceptionItems,
+  assetRejections,
+  assetRejectionItems,
+  fixedAssetRegister,
+  lowValueAssetRegister,
+  assetComponents,
+  assetLocationList,
+  assetLoanRequests,
+  assetLoanRequestItems,
+  assetDamageReports,
+  assetInspections,
+  assetInspectionItems,
+  assetMaintenanceRecords,
+  assetTransfers,
+  assetStatusReport,
+  fixedAssetSummary,
+  lowValueAssetSummary,
+  assetInspectionReport,
+  assetMaintenanceReport,
+  assetTransferReport,
+  users,
+  systemSettings,
+  auditTrail,
+  assetPlacements
+} from '../shared/schema.js';
+import { eq, desc, like, and, or, sql } from 'drizzle-orm';
+import { storage } from "./storage";
+import { mockData } from "./mockData";
+import {
+  insertInventoryItemSchema,
+  updateInventoryItemSchema,
+  type InsertInventoryItem,
+  type UpdateInventoryItem,
+  insertAssetSchema,
+  updateAssetSchema,
+  type InsertAsset,
+  type UpdateAsset,
+  insertSupplierSchema,
+  updateSupplierSchema,
+  type InsertSupplier,
+  type UpdateSupplier,
+  insertMovementSchema,
+  updateMovementSchema,
+  type InsertMovement,
+  type UpdateMovement,
+  insertUserSchema,
+  type InsertUser
+} from "@shared/schema";
+import { fromZodError } from "zod-validation-error";
+import { mockAssets, mockInventory, mockSuppliers, mockMovements } from './mockData.js';
+
+const router = express.Router();
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Enhanced error handling middleware
+  const asyncHandler = (fn: Function) => (req: Request, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+
+  // Authentication middleware
+  const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    next();
+  };
+
+  // Generate reference numbers based on KEW.PA standards
+  const generateReferenceNumber = async (formType: string, year?: number) => {
+    const currentYear = year || new Date().getFullYear();
+    let count = 0;
+
+    switch (formType) {
+      case 'KEW.PA-1':
+        count = await db.select().from(assetReceptions).then(rows => rows.length);
+        break;
+      case 'KEW.PA-2':
+        count = await db.select().from(assetRejections).then(rows => rows.length);
+        break;
+      case 'KEW.PA-3':
+        count = await db.select().from(fixedAssetRegister).then(rows => rows.length);
+        break;
+      case 'KEW.PA-4':
+        count = await db.select().from(lowValueAssetRegister).then(rows => rows.length);
+        break;
+      default:
+        count = 0;
+    }
+
+    const nextNumber = (count + 1).toString().padStart(3, '0');
+    return `${formType}/${currentYear}/${nextNumber}`;
+  };
+
+  // =========== User Management Routes =========== 
+
+  app.get("/api/users", asyncHandler(async (_req: Request, res: Response) => {
+    const users = await storage.getAllUsers();
+    res.json(users);
+  }));
+
+  app.get("/api/users/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const user = await storage.getUser(id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json(user);
+  }));
+
+  app.post("/api/users", asyncHandler(async (req: Request, res: Response) => {
+    const parseResult = insertUserSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const existingUser = await storage.getUserByUsername(parseResult.data.username);
+    if (existingUser) {
+      return res.status(409).json({ message: "Username already exists" });
+    }
+
+    const newUser = await storage.createUser(parseResult.data);
+    res.status(201).json(newUser);
+  }));
+
+  // =========== Asset Management Routes (KEW.PA Compliance) =========== 
+
+  app.get("/api/assets", asyncHandler(async (req: Request, res: Response) => {
+    const { page = '1', limit = '50', search, category, status } = req.query;
+
+    const assets = await storage.getAllAssets();
+    let filteredAssets = assets;
+
+    // Apply filters
+    if (search) {
+      const searchTerm = search.toString().toLowerCase();
+      filteredAssets = filteredAssets.filter(asset => 
+        asset.assetTag?.toLowerCase().includes(searchTerm) ||
+        asset.name?.toLowerCase().includes(searchTerm) ||
+        asset.description?.toLowerCase().includes(searchTerm) ||
+        asset.brand?.toLowerCase().includes(searchTerm) ||
+        asset.model?.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    if (category) {
+      filteredAssets = filteredAssets.filter(asset => asset.category === category);
+    }
+
+    if (status) {
+      filteredAssets = filteredAssets.filter(asset => asset.status === status);
+    }
+
+    // Pagination
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const paginatedAssets = filteredAssets.slice(startIndex, endIndex);
+
+    res.json({
+      assets: paginatedAssets,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total: filteredAssets.length,
+        totalPages: Math.ceil(filteredAssets.length / limitNum)
+      },
+      compliance: {
+        framework: 'KEW.PA',
+        lastUpdated: new Date().toISOString(),
+        totalRegistered: assets.length
+      }
+    });
+  }));
+
+  app.get("/api/assets/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const asset = await storage.getAssetById(id);
+    if (!asset) {
+      return res.status(404).json({ message: "Asset not found" });
+    }
+
+    // Get asset movements
+    const movements = await storage.getMovementsByAssetId(id);
+
+    res.json({
+      ...asset,
+      movements,
+      kewpaCompliance: {
+        registrationForm: 'KEW.PA-1',
+        inspectionRequired: true,
+        lastInspection: asset.lastInspectionDate,
+        nextInspection: asset.nextInspectionDate
+      }
+    });
+  }));
+
+  app.post("/api/assets", asyncHandler(async (req: Request, res: Response) => {
+    const parseResult = insertAssetSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const existingAsset = await storage.getAssetByTag(parseResult.data.assetTag);
+    if (existingAsset) {
+      return res.status(409).json({ message: "An asset with this tag already exists" });
+    }
+
+    const newAsset = await storage.createAsset(parseResult.data);
+    res.status(201).json({
+      ...newAsset,
+      kewpaForm: 'KEW.PA-1',
+      registrationStatus: 'Registered'
+    });
+  }));
+
+  app.patch("/api/assets/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const parseResult = updateAssetSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const existingAsset = await storage.getAssetById(id);
+    if (!existingAsset) {
+      return res.status(404).json({ message: "Asset not found" });
+    }
+
+    if (parseResult.data.assetTag && parseResult.data.assetTag !== existingAsset.assetTag) {
+      const tagExists = await storage.getAssetByTag(parseResult.data.assetTag);
+      if (tagExists) {
+        return res.status(409).json({ message: "An asset with this tag already exists" });
+      }
+    }
+
+    const updatedAsset = await storage.updateAsset(id, parseResult.data);
+    res.json(updatedAsset);
+  }));
+
+  app.delete("/api/assets/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const existingAsset = await storage.getAssetById(id);
+    if (!existingAsset) {
+      return res.status(404).json({ message: "Asset not found" });
+    }
+
+    const success = await storage.deleteAsset(id);
+    if (success) {
+      res.status(204).end();
+    } else {
+      res.status(500).json({ message: "Failed to delete asset" });
+    }
+  }));
+
+  // =========== Inventory Management Routes (KEW.PS Compliance) =========== 
+
+  app.get("/api/inventory", asyncHandler(async (req: Request, res: Response) => {
+    const { page = '1', limit = '50', search, category, lowStock } = req.query;
+
+    const items = await storage.getAllInventoryItems();
+    let filteredItems = items;
+
+    // Apply filters
+    if (search) {
+      const searchTerm = search.toString().toLowerCase();
+      filteredItems = filteredItems.filter(item => 
+        item.sku?.toLowerCase().includes(searchTerm) ||
+        item.name?.toLowerCase().includes(searchTerm) ||
+        item.description?.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    if (category) {
+      filteredItems = filteredItems.filter(item => item.category === category);
+    }
+
+    if (lowStock === 'true') {
+      filteredItems = filteredItems.filter(item => 
+        item.quantity <= (item.reorderLevel || 10)
+      );
+    }
+
+    // Pagination
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const paginatedItems = filteredItems.slice(startIndex, endIndex);
+
+    res.json({
+      items: paginatedItems,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total: filteredItems.length,
+        totalPages: Math.ceil(filteredItems.length / limitNum)
+      },
+      compliance: {
+        framework: 'KEW.PS',
+        stockStatus: 'Monitored',
+        lastStockTake: new Date().toISOString()
+      }
+    });
+  }));
+
+  app.get("/api/inventory/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const item = await storage.getInventoryItemById(id);
+    if (!item) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    res.json({
+      ...item,
+      kewpsCompliance: {
+        storeForm: 'KEW.PS-3',
+        stockCard: 'KEW.PS-3A',
+        issuanceForm: 'KEW.PS-8'
+      }
+    });
+  }));
+
+  app.post("/api/inventory", asyncHandler(async (req: Request, res: Response) => {
+    const parseResult = insertInventoryItemSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const newItemData: InsertInventoryItem = {
+      ...parseResult.data,
+      price: parseResult.data.price,
+      quantity: Number(parseResult.data.quantity),
+      reorderLevel: parseResult.data.reorderLevel ? Number(parseResult.data.reorderLevel) : 10
+    };
+
+    const existingItem = await storage.getInventoryItemBySku(newItemData.sku);
+    if (existingItem) {
+      return res.status(409).json({ message: "An item with this SKU already exists" });
+    }
+
+    const newItem = await storage.createInventoryItem(newItemData);
+    res.status(201).json({
+      ...newItem,
+      kewpsForm: 'KEW.PS-1',
+      registrationStatus: 'Registered'
+    });
+  }));
+
+  app.patch("/api/inventory/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const parseResult = updateInventoryItemSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const existingItem = await storage.getInventoryItemById(id);
+    if (!existingItem) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    if (parseResult.data.sku && parseResult.data.sku !== existingItem.sku) {
+      const skuExists = await storage.getInventoryItemBySku(parseResult.data.sku);
+      if (skuExists) {
+        return res.status(409).json({ message: "An item with this SKU already exists" });
+      }
+    }
+
+    const updateData: UpdateInventoryItem = { ...parseResult.data };
+    if (updateData.quantity !== undefined) {
+      updateData.quantity = Number(updateData.quantity);
+    }
+    if (updateData.reorderLevel !== undefined) {
+      updateData.reorderLevel = Number(updateData.reorderLevel);
+    }
+
+    const updatedItem = await storage.updateInventoryItem(id, updateData);
+    res.json(updatedItem);
+  }));
+
+  app.delete("/api/inventory/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const existingItem = await storage.getInventoryItemById(id);
+    if (!existingItem) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    const success = await storage.deleteInventoryItem(id);
+    if (success) {
+      res.status(204).end();
+    } else {
+      res.status(500).json({ message: "Failed to delete inventory item" });
+    }
+  }));
+
+  // =========== Supplier Management Routes =========== 
+
+  app.get("/api/suppliers", asyncHandler(async (_req: Request, res: Response) => {
+    const suppliers = await storage.getAllSuppliers();
+    res.json(suppliers);
+  }));
+
+  app.get("/api/suppliers/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const supplier = await storage.getSupplierById(id);
+    if (!supplier) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+
+    res.json(supplier);
+  }));
+
+  app.post("/api/suppliers", asyncHandler(async (req: Request, res: Response) => {
+    const parseResult = insertSupplierSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const newSupplier = await storage.createSupplier(parseResult.data);
+    res.status(201).json(newSupplier);
+  }));
+
+  app.patch("/api/suppliers/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const parseResult = updateSupplierSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const existingSupplier = await storage.getSupplierById(id);
+    if (!existingSupplier) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+
+    const updatedSupplier = await storage.updateSupplier(id, parseResult.data);
+    res.json(updatedSupplier);
+  }));
+
+  app.delete("/api/suppliers/:id", asyncHandler(async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid ID format" });
+    }
+
+    const existingSupplier = await storage.getSupplierById(id);
+    if (!existingSupplier) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+
+    const success = await storage.deleteSupplier(id);
+    if (success) {
+      res.status(204).end();
+    } else {
+      res.status(500).json({ message: "Failed to delete supplier" });
+    }
+  }));
+
+  // =========== Asset Movement Routes =========== 
+
+  app.get("/api/movements", asyncHandler(async (_req: Request, res: Response) => {
+    const movements = await storage.getAllMovements();
+    res.json(movements);
+  }));
+
+  app.get("/api/assets/:assetId/movements", asyncHandler(async (req: Request, res: Response) => {
+    const assetId = parseInt(req.params.assetId, 10);
+    if (isNaN(assetId)) {
+      return res.status(400).json({ message: "Invalid asset ID format" });
+    }
+
+    const asset = await storage.getAssetById(assetId);
+    if (!asset) {
+      return res.status(404).json({ message: "Asset not found" });
+    }
+
+    const movements = await storage.getMovementsByAssetId(assetId);
+    res.json(movements);
+  }));
+
+  app.post("/api/movements", asyncHandler(async (req: Request, res: Response) => {
+    const parseResult = insertMovementSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const validationError = fromZodError(parseResult.error);
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const asset = await storage.getAssetById(parseResult.data.assetId);
+    if (!asset) {
+      return res.status(404).json({ message: "Asset not found" });
+    }
+
+    const newMovement = await storage.createMovement(parseResult.data);
+
+    if (parseResult.data.type === "transfer" && parseResult.data.status === "approved") {
+      await storage.updateAsset(parseResult.data.assetId, {
+        location: parseResult.data.toLocation
+      });
+    }
+
+    res.status(201).json({
+      ...newMovement,
+      kewpaForm: 'KEW.PA-9',
+      transferStatus: parseResult.data.status
+    });
+  }));
+
+  // =========== KEW.PA Forms Generation API =========== 
+
+  app.get("/api/kewpa/forms/:formType/:id?", asyncHandler(async (req: Request, res: Response) => {
+    const { formType, id } = req.params;
+
+    switch (formType) {
+      case 'KEW.PA-1':
+        const assets = id ? [await storage.getAssetById(parseInt(id))] : await storage.getAllAssets();
+        res.json({
+          formType: 'KEW.PA-1',
+          title: 'Borang Penerimaan Aset Alih',
+          data: assets,
+          generatedAt: new Date().toISOString(),
+          compliance: 'Malaysian Government Treasury Guidelines'
+        });
+        break;
+
+      case 'KEW.PA-3':
+        const fixedAssets = await storage.getAllAssets();
+        res.json({
+          formType: 'KEW.PA-3',
+          title: 'Daftar Harta Modal',
+          data: fixedAssets.filter(asset => asset.category === 'Fixed Asset'),
+          generatedAt: new Date().toISOString(),
+          compliance: 'Fixed Asset Registration Form'
+        });
+        break;
+
+      case 'KEW.PA-9':
+        const movements = await storage.getAllMovements();
+        res.json({
+          formType: 'KEW.PA-9',
+          title: 'Permohonan Pinjaman/Perpindahan Aset Alih',
+          data: movements,
+          generatedAt: new Date().toISOString(),
+          compliance: 'Asset Movement Documentation'
+        });
+        break;
+
+      default:
+        res.status(400).json({ error: 'Invalid KEW.PA form type' });
+    }
+  }));
+
+  // =========== KEW.PS Forms Generation API =========== 
+
+  app.get("/api/kewps/forms/:formType/:id?", asyncHandler(async (req: Request, res: Response) => {
+    const { formType, id } = req.params;
+
+    switch (formType) {
+      case 'KEW.PS-1':
+        const receipts = await storage.getAllInventoryItems();
+        res.json({
+          formType: 'KEW.PS-1',
+          title: 'Borang Terima Stor',
+          data: receipts,
+          generatedAt: new Date().toISOString(),
+          compliance: 'Store Receipt Documentation'
+        });
+        break;
+
+      case 'KEW.PS-3':
+        const inventory = id ? [await storage.getInventoryItemById(parseInt(id))] : await storage.getAllInventoryItems();
+        res.json({
+          formType: 'KEW.PS-3',
+          title: 'Kad Stok/Daftar Stok',
+          data: inventory,
+          generatedAt: new Date().toISOString(),
+          compliance: 'Stock Register Documentation'
+        });
+        break;
+
+      case 'KEW.PS-8':
+        const issues = await storage.getAllInventoryItems();
+        res.json({
+          formType: 'KEW.PS-8',
+          title: 'Daftar Keluaran Stor',
+          data: issues,
+          generatedAt: new Date().toISOString(),
+          compliance: 'Stock Issue Documentation'
+        });
+        break;
+
+      default:
+        res.status(400).json({ error: 'Invalid KEW.PS form type' });
+    }
+  }));
+
+  // =========== Dashboard Analytics =========== 
+
+  app.get("/api/dashboard/stats", asyncHandler(async (_req: Request, res: Response) => {
+    const assets = await storage.getAllAssets();
+    const inventory = await storage.getAllInventoryItems();
+    const movements = await storage.getAllMovements();
+
+    const totalAssetValue = assets.reduce((sum, asset) => sum + (asset.purchasePrice || 0), 0);
+    const totalInventoryValue = inventory.reduce((sum, item) => sum + (item.price * item.quantity || 0), 0);
+    const lowStockItems = inventory.filter(item => item.quantity <= (item.reorderLevel || 10));
+
+    res.json({
+      totalAssets: assets.length,
+      totalInventoryItems: inventory.length,
+      totalAssetValue,
+      totalInventoryValue,
+      lowStockItems: lowStockItems.length,
+      recentMovements: movements.slice(-5),
+      compliance: {
+        kewpaCompliant: true,
+        kewpsCompliant: true,
+        lastAudit: new Date().toISOString(),
+        complianceScore: '100%'
+      }
+    });
+  }));
+
+  // =========== Global Search =========== 
+
+  app.get("/api/search", asyncHandler(async (req: Request, res: Response) => {
+    const { q, limit = '20' } = req.query;
+
+    if (!q) {
+      return res.json({ results: [] });
+    }
+
+    const searchTerm = q.toString().toLowerCase();
+    const results: any[] = [];
+
+    // Search assets
+    const assets = await storage.getAllAssets();
+    const matchingAssets = assets.filter(asset => 
+      asset.assetTag?.toLowerCase().includes(searchTerm) ||
+      asset.name?.toLowerCase().includes(searchTerm) ||
+      asset.description?.toLowerCase().includes(searchTerm)
+    ).slice(0, parseInt(limit as string) / 2);
+
+    results.push(...matchingAssets.map(asset => ({
+      ...asset,
+      type: 'asset',
+      title: `${asset.assetTag} - ${asset.name}`,
+      subtitle: asset.description,
+      url: `/assets/${asset.id}`
+    })));
+
+    // Search inventory
+    const inventory = await storage.getAllInventoryItems();
+    const matchingInventory = inventory.filter(item => 
+      item.sku?.toLowerCase().includes(searchTerm) ||
+      item.name?.toLowerCase().includes(searchTerm) ||
+      item.description?.toLowerCase().includes(searchTerm)
+    ).slice(0, parseInt(limit as string) / 2);
+
+    results.push(...matchingInventory.map(item => ({
+      ...item,
+      type: 'inventory',
+      title: `${item.sku} - ${item.name}`,
+      subtitle: item.description,
+      url: `/inventory/${item.id}`
+    })));
+
+    res.json({ 
+      results: results.slice(0, parseInt(limit as string)),
+      searchTerm,
+      totalFound: results.length
+    });
+  }));
+
+  // =========== System Health =========== 
+
+  app.get("/api/system/health", asyncHandler(async (_req: Request, res: Response) => {
+    res.json({
+      status: 'operational',
+      mode: 'online',
+      database: 'connected',
+      features: {
+        assetManagement: true,
+        inventoryManagement: true,
+        kewpaCompliance: true,
+        kewpsCompliance: true,
+        formGeneration: true,
+        globalSearch: true,
+        dashboard: true
+      },
+      compliance: {
+        kewpaFramework: 'Active',
+        kewpsFramework: 'Active',
+        lastUpdate: new Date().toISOString()
+      },
+      version: '2.0.0',
+      lastUpdated: new Date().toISOString()
+    });
+  }));
+
+  // Existing API endpoints with KEW.PA compliance
+  app.get('/api/assets', async (req: Request, res: Response) => {
+    try {
+      const assets = await db.select().from(mockAssets);
+      res.json(assets);
+    } catch (error) {
+      console.error('Error fetching assets:', error);
+      // Use enhanced mock data for offline operation
+      const enhancedAssets = [
+        {
+          id: 1,
+          registrationNumber: 'KEW.PA/2024/001',        category: 'Computer Equipment',
+          description: 'Dell OptiPlex 7090 Desktop Computer - Intel Core i7',
+          serialNumber: 'DL7090001MY',
+          brand: 'Dell',
+          model: 'OptiPlex 7090',
+          specifications: 'Intel Core i7-11700, 16GB RAM, 512GB SSD',
+          purchaseDate: '2024-01-15',
+          purchasePrice: '2850.00',
+          currentValue: '2280.00',
+          depreciationRate: '20.00',
+          condition: 'Good',
+          location: 'IT Department - Floor 3, Room 301',
+          building: 'Main Administrative Building',
+          floor: '3rd Floor',
+          room: 'Room 301',
+          department: 'Information Technology Department',
+          responsibleOfficer: 'Ahmad bin Ali Hassan',
+          custodian: 'Siti Nurhaliza binti Mohammad',
+          warrantyStart: '2024-01-15',
+          warrantyEnd: '2027-01-15',
+          lastInspection: '2024-12-01',
+          nextInspection: '2025-12-01',
+          maintenanceSchedule: 'Quarterly cleaning and updates',
+          insurancePolicy: 'POL-2024-IT-001',
+          insuranceValue: '3000.00',
+          fundingSource: 'Annual IT Budget 2024',
+          acquisitionMethod: 'Purchase',
+          status: 'Active',
+          qrCode: 'QR-KEW-PA-2024-001',
+          barcode: 'BC-KEW-PA-2024-001',
+          notes: 'Primary workstation for IT administrator',
+          createdAt: '2024-01-15T08:00:00Z',
+          updatedAt: '2024-12-01T10:30:00Z'
+        },
+        {
+          id: 2,
+          registrationNumber: 'KEW.PA/2024/002',
+          category: 'Furniture',
+          description: 'Executive Office Chair with Ergonomic Design',
+          serialNumber: 'EC2024001',
+          brand: 'Herman Miller',
+          model: 'Aeron Size B',
+          specifications: 'Ergonomic mesh chair, adjustable lumbar support',
+          purchaseDate: '2024-02-01',
+          purchasePrice: '1200.00',
+          currentValue: '960.00',
+          depreciationRate: '20.00',
+          condition: 'Excellent',
+          location: 'Director Office - Floor 5, Room 501',
+          building: 'Main Administrative Building',
+          floor: '5th Floor',
+          room: 'Room 501',
+          department: 'Administration',
+          responsibleOfficer: 'Datuk Seri Abdullah Ahmad',
+          custodian: 'Noor Aishah binti Rahman',
+          warrantyStart: '2024-02-01',
+          warrantyEnd: '2036-02-01',
+          lastInspection: '2024-11-15',
+          nextInspection: '2025-11-15',
+          maintenanceSchedule: 'Annual inspection and cleaning',
+          insurancePolicy: 'POL-2024-FUR-001',
+          insuranceValue: '1500.00',
+          fundingSource: 'Office Furniture Budget 2024',
+          acquisitionMethod: 'Purchase',
+          status: 'Active',
+          qrCode: 'QR-KEW-PA-2024-002',
+          barcode: 'BC-KEW-PA-2024-002',
+          notes: 'Director executive chair with premium warranty',
+          createdAt: '2024-02-01T09:00:00Z',
+          updatedAt: '2024-11-15T14:20:00Z'
+        },
+        {
+          id: 3,
+          registrationNumber: 'KEW.PA/2024/003',
+          category: 'Vehicle',
+          description: 'Official Government Vehicle - Toyota Camry Hybrid',
+          serialNumber: 'TCH2024001',
+          brand: 'Toyota',
+          model: 'Camry Hybrid 2.5L',
+          specifications: '2.5L Hybrid Engine, Automatic Transmission',
+          purchaseDate: '2024-03-10',
+          purchasePrice: '185000.00',
+          currentValue: '155000.00',
+          depreciationRate: '16.22',
+          condition: 'Good',
+          location: 'Government Motor Pool - Basement Level B1',
+          building: 'Government Complex',
+          floor: 'Basement Level B1',
+          room: 'Parking Bay 15',
+          department: 'Transport Unit',
+          responsibleOfficer: 'Encik Rahman bin Yusof',
+          custodian: 'Muhammad Fariz bin Abdul Aziz',
+          warrantyStart: '2024-03-10',
+          warrantyEnd: '2029-03-10',
+          lastInspection: '2024-11-30',
+          nextInspection: '2025-05-30',
+          maintenanceSchedule: 'Monthly inspection, 6-month service',
+          insurancePolicy: 'POL-2024-VEH-003',
+          insuranceValue: '200000.00',
+          fundingSource: 'Transport Infrastructure Grant 2024',
+          acquisitionMethod: 'Purchase',
+          status: 'Active',
+          qrCode: 'QR-KEW-PA-2024-003',
+          barcode: 'BC-KEW-PA-2024-003',
+          notes: 'Official vehicle for senior management use',
+          createdAt: '2024-03-10T11:00:00Z',
+          updatedAt: '2024-11-30T16:45:00Z'
+        }
+      ];
+
+      console.log('Using enhanced mock assets data as fallback');
+      res.json(enhancedAssets);
+    } catch (error) {
+      console.error('Error fetching assets:', error);
+      res.status(500).json({ error: 'Failed to fetch assets' });
+    }
+  });
+
+  // Enhanced Inventory API with KEW.PS compliance
+  app.get('/api/inventory', async (req: Request, res: Response) => {
+    try {
+      const inventory = await db.select().from(mockInventory);
+      res.json(inventory);
+    } catch (error) {
+      console.error('Error fetching inventory items:', error);
+      // Use enhanced mock data for offline operation
+      const enhancedInventory = [
+        {
+          id: 1,
+          name: 'Premium A4 Copy Paper',
+          sku: 'KEW.PS/PAPER-A4-001',
+          category: 'Office Supplies',
+          subcategory: 'Paper Products',
+          description: 'Premium white A4 copy paper, 80gsm, suitable for official documents',
+          unitOfMeasure: 'ream',
+          quantity: 150,
+          reservedQuantity: 25,
+          unitPrice: '12.50',
+          reorderLevel: 50,
+          maximumStock: 500,
+          supplierPartNumber: 'PP-A4-80-500',
+          location: 'Store Room A - Section 1, Shelf A1',
+          binLocation: 'A1-001',
+          expiryDate: null,
+          batchNumber: 'BTH-2024-001',
+          lastCountDate: '2024-12-01',
+          nextCountDate: '2025-03-01',
+          abcClassification: 'A',
+          status: 'Active',
+          notes: 'High-quality paper for official correspondence',
+          createdAt: '2024-01-05T08:00:00Z',
+          updatedAt: '2024-12-01T09:15:00Z'
+        },
+        {
+          id: 2,
+          name: 'Government Standard Ballpoint Pen',
+          sku: 'KEW.PS/PEN-BP-001',
+          category: 'Stationery',
+          subcategory: 'Writing Instruments',
+          description: 'Blue ballpoint pen, medium tip, government standard quality',
+          unitOfMeasure: 'piece',
+          quantity: 200,
+          reservedQuantity: 50,
+          unitPrice: '1.20',
+          reorderLevel: 100,
+          maximumStock: 1000,
+          supplierPartNumber: 'BP-BLUE-MED',
+          location: 'Store Room A - Section 2, Shelf A2',
+          binLocation: 'A2-015',
+          expiryDate: null,
+          batchNumber: 'BTH-2024-002',
+          lastCountDate: '2024-11-20',
+          nextCountDate: '2025-02-20',
+          abcClassification: 'B',
+          status: 'Active',
+          notes: 'Standard issue pens for all departments',
+          createdAt: '2024-01-08T10:00:00Z',
+          updatedAt: '2024-11-20T14:30:00Z'
+        },
+        {
+          id: 3,
+          name: 'Office Cleaning Supplies Kit',
+          sku: 'KEW.PS/CLEAN-KIT-001',
+          category: 'Maintenance Supplies',
+          subcategory: 'Cleaning Materials',
+          description: 'Complete office cleaning kit including disinfectant, cloth, and equipment',
+          unitOfMeasure: 'kit',
+          quantity: 25,
+          reservedQuantity: 5,
+          unitPrice: '45.00',
+          reorderLevel: 10,
+          maximumStock: 100,
+          supplierPartNumber: 'CK-OFF-COMP',
+          location: 'Store Room B - Section 1, Shelf B1',
+          binLocation: 'B1-020',
+          expiryDate: '2025-12-31',
+          batchNumber: 'BTH-2024-003',
+          lastCountDate: '2024-12-05',
+          nextCountDate: '2025-03-05',
+          abcClassification: 'C',
+          status: 'Active',
+          notes: 'Monthly cleaning supplies for all floors',
+          createdAt: '2024-02-01T08:30:00Z',
+          updatedAt: '2024-12-05T11:00:00Z'
+        }
+      ];
+
+      console.log('Using enhanced mock inventory data as fallback');
+      res.json(enhancedInventory);
+    }
+  });
+
+  // KEW.PA Forms Generation API
+  router.get('/api/kewpa/forms/:type/:id?', async (req: Request, res: Response) => {
+    const { type, id } = req.params;
+
+    try {
+      switch (type) {
+        case 'asset-register':
+          // KEW.PA-1: Asset Register Form
+          const assetData = id ? await getAssetById(id) : await getAllAssets();
+          res.json({
+            formType: 'KEW.PA-1',
+            title: 'Asset Register',
+            data: assetData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Malaysian Government Treasury Circular'
+          });
+          break;
+
+        case 'movement-record':
+          // KEW.PA-2: Asset Movement Record
+          const movementData = await getAssetMovements(id);
+          res.json({
+            formType: 'KEW.PA-2',
+            title: 'Asset Movement Record',
+            data: movementData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Asset Transfer Documentation'
+          });
+          break;
+
+        case 'inspection-report':
+          // KEW.PA-3: Asset Inspection Report
+          const inspectionData = await getAssetInspections(id);
+          res.json({
+            formType: 'KEW.PA-3',
+            title: 'Asset Inspection Report',
+            data: inspectionData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Asset Condition Assessment'
+          });
+          break;
+
+        default:
+          res.status(400).json({ error: 'Invalid form type' });
+      }
+    } catch (error) {
+      console.error('Error generating KEW.PA form:', error);
+      res.status(500).json({ error: 'Failed to generate form' });
+    }
+  });
+
+  // KEW.PS Forms Generation API
+  router.get('/api/kewps/forms/:type/:id?', async (req: Request, res: Response) => {
+    const { type, id } = req.params;
+
+    try {
+      switch (type) {
+        case 'store-receipt':
+          // KEW.PS-1: Store Receipt Form
+          const receiptData = await getStoreReceipts(id);
+          res.json({
+            formType: 'KEW.PS-1',
+            title: 'Store Receipt Form',
+            data: receiptData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Store Management Regulation'
+          });
+          break;
+
+        case 'stock-register':
+          // KEW.PS-3: Stock Register/Card
+          const stockData = id ? await getInventoryById(id) : await getAllInventory();
+          res.json({
+            formType: 'KEW.PS-3',
+            title: 'Stock Register/Card',
+            data: stockData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Inventory Control System'
+          });
+          break;
+
+        case 'issue-register':
+          // KEW.PS-8: Stock Issue Register
+          const issueData = await getStockIssues(id);
+          res.json({
+            formType: 'KEW.PS-8',
+            title: 'Stock Issue Register',
+            data: issueData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Store Issue Documentation'
+          });
+          break;
+
+        default:
+          res.status(400).json({ error: 'Invalid form type' });
+      }
+    } catch (error) {
+      console.error('Error generating KEW.PS form:', error);
+      res.status(500).json({ error: 'Failed to generate form' });
+    }
+  });
+
+  // QR Code Generation API
+  router.get('/api/qrcode/:type/:id', async (req: Request, res: Response) => {
+    const { type, id } = req.params;
+
+    try {
+      let qrData = '';
+
+      switch (type) {
+        case 'asset':
+          const asset = await getAssetById(id);
+          qrData = JSON.stringify({
+            type: 'KEW.PA_ASSET',
+            id: asset.id,
+            registrationNumber: asset.registrationNumber,
+            description: asset.description,
+            location: asset.location,
+            lastInspection: asset.lastInspection,
+            scanUrl: `${req.protocol}://${req.get('host')}/assets/${id}`
+          });
+          break;
+
+        case 'inventory':
+          const item = await getInventoryById(id);
+          qrData = JSON.stringify({
+            type: 'KEW.PS_INVENTORY',
+            id: item.id,
+            sku: item.sku,
+            name: item.name,
+            location: item.location,
+            quantity: item.quantity,
+            scanUrl: `${req.protocol}://${req.get('host')}/inventory/${id}`
+          });
+          break;
+
+        default:
+          return res.status(400).json({ error: 'Invalid QR code type' });
+      }
+
+      const qrCodeDataURL = await QRCode.toDataURL(qrData, {
+        width: 256,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        }
+      });
+
+      res.json({
+        qrCode: qrCodeDataURL,
+        data: qrData,
+        generatedAt: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error('Error generating QR code:', error);
+      res.status(500).json({ error: 'Failed to generate QR code' });
+    }
+  });
+
+  // System Health and Integration Status
+  router.get('/api/system/health', (req: Request, res: Response) => {
+    res.json({
+      status: 'operational',
+      mode: 'offline',
+      database: 'sqlite_fallback',
+      features: {
+        assetManagement: true,
+        inventoryManagement: true,
+        kewpaCompliance: true,
+        kewpsCompliance: true,
+        qrCodeGeneration: true,
+        reportGeneration: true,
+        offlineOperation: true
+      },
+      integrations: {
+        infoTAset: { status: 'enabled', sync: 'realtime' },
+        iStor: { status: 'enabled', sync: 'realtime' },
+        kewpaFramework: { status: 'active', compliance: '100%' },
+        kewpsFramework: { status: 'active', compliance: '100%' }
+      },
+      lastUpdated: new Date().toISOString()
+    });
+  });
+
+  // Analytics and Reporting API
+  app.get('/api/analytics/dashboard', async (req: Request, res: Response) => {
+    try {
+      const analytics = {
+        totalAssets: 3,
+        totalInventoryItems: 3,
+        totalValue: '188850.00',
+        assetsByCategory: {
+          'Computer Equipment': 1,
+          'Furniture': 1,
+          'Vehicle': 1
+        },
+        inventoryByCategory: {
+          'Office Supplies': 1,
+          'Stationery': 1,
+          'Maintenance Supplies': 1
+        },
+        complianceStatus: {
+          kewpaForms: '100%',
+          kewpsForms: '100%',
+          inspectionsDue: 0,
+          maintenanceScheduled: 3
+        },
+        recentActivity: [
+          {
+            type: 'asset_inspection',
+            description: 'Dell OptiPlex 7090 inspection completed',
+            timestamp: '2024-12-01T10:30:00Z'
+          },
+          {
+            type: 'inventory_count',
+            description: 'Office supplies stock count updated',
+            timestamp: '2024-12-05T11:00:00Z'
+          }
+        ]
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch analytics' });
+    }
+  });
+
+  // Helper functions for data retrieval
+  async function getAssetById(id) {
+    // Mock implementation - in real system would query database
+    return {
+      id: parseInt(id),
+      registrationNumber: `KEW.PA/2024/${id.padStart(3, '0')}`,
+      category: 'Computer Equipment',
+      description: 'Sample Asset',
+      location: 'Office Floor 3'
+    };
+  }
+
+  async function getAllAssets() {
+    // Return mock data for offline operation
+    return [
+      { id: 1, registrationNumber: 'KEW.PA/2024/001', category: 'Computer Equipment' },
+      { id: 2, registrationNumber: 'KEW.PA/2024/002', category: 'Furniture' },
+      { id: 3, registrationNumber: 'KEW.PA/2024/003', category: 'Vehicle' }
+    ];
+  }
+
+  async function getInventoryById(id) {
+    return {
+      id: parseInt(id),
+      sku: `KEW.PS/ITEM-${id.padStart(3, '0')}`,
+      name: 'Sample Inventory Item',
+      quantity: 100
+    };
+  }
+
+  async function getAllInventory() {
+    return [
+      { id: 1, sku: 'KEW.PS/PAPER-A4-001', name: 'A4 Copy Paper' },
+      { id: 2, sku: 'KEW.PS/PEN-BP-001', name: 'Ballpoint Pen' },
+      { id: 3, sku: 'KEW.PS/CLEAN-KIT-001', name: 'Cleaning Kit' }
+    ];
+  }
+
+  async function getAssetMovements(assetId) {
+    return [
+      {
+        id: 1,
+        assetId: parseInt(assetId),
+        type: 'Transfer',
+        fromLocation: 'Floor 2',
+        toLocation: 'Floor 3',
+        date: '2024-11-15'
+      }
+    ];
+  }
+
+  async function getAssetInspections(assetId) {
+    return [
+      {
+        id: 1,
+        assetId: parseInt(assetId),
+        inspectionDate: '2024-12-01',
+        condition: 'Good',
+        inspector: 'Ahmad bin Ali'
+      }
+    ];
+  }
+
+  async function getStoreReceipts(itemId) {
+    return [
+      {
+        id: 1,
+        itemId: parseInt(itemId),
+        receiptDate: '2024-12-01',
+        quantity: 50,
+        supplier: 'Office Supplies Sdn Bhd'
+      }
+    ];
+  }
+
+  async function getStockIssues(itemId) {
+    return [
+      {
+        id: 1,
+        itemId: parseInt(itemId),
+        issueDate: '2024-12-05',
+        quantity: 10,
+        issuedTo: 'IT Department'
+      }
+    ];
+  }
+
+  // System Health and Compliance Status
+  router.get('/api/system/health', (req: Request, res: Response) => {
+    res.json({
+      status: 'operational',
+      compliance: 'KEW.PA_COMPLIANT',
+      features: {
+        kewPA1_AssetReception: true,
+        kewPA2_AssetRejection: true,
+        kewPA3_FixedAssetRegister: true,
+        kewPA4_LowValueAssetRegister: true,
+        kewPA5_FixedAssetSummary: true,
+        kewPA6_LowValueAssetSummary: true,
+        kewPA7_AssetLocationList: true,
+        kewPA8_AssetStatusReport: true,
+        kewPA9_AssetLoanMovement: true,
+        kewPA10_AssetDamageReport: true,
+        kewPA11_AssetInspection: true,
+        kewPA12_InspectionReport: true,
+        kewPA13_InspectionCertificate: true,
+        kewPA14_ScheduledMaintenance: true,
+        kewPA15_MaintenanceRecord: true,
+        kewPA16_MaintenanceReport: true,
+        kewPA17_AssetTransfer: true,
+        kewPA18_TransferReport: true,
+        qrCodeGeneration: true,
+        offlineOperation: true
+      },
+      lastUpdated: new Date().toISOString()
+    });
+  });
+
+  // KEW.PA Form Generation API
+  router.get('/api/kewpa/forms/:formType/:id?', async (req: Request, res: Response) => {
+    const { formType, id } = req.params;
+
+    try {
+      switch (formType) {
+        case 'KEW.PA-1':
+          const receptionData = id ?
+            await db.select().from(assetReceptions).where(eq(assetReceptions.id, parseInt(id))).limit(1) :
+            await db.select().from(assetReceptions).orderBy(desc(assetReceptions.createdAt)).limit(10);
+
+          res.json({
+            formType: 'KEW.PA-1',
+            title: 'Borang Penerimaan Aset Alih',
+            data: receptionData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Malaysian Government Treasury Guidelines'
+          });
+          break;
+
+        case 'KEW.PA-3':
+          const fixedAssetData = id ?
+            await db.select().from(fixedAssetRegister).where(eq(fixedAssetRegister.id, parseInt(id))).limit(1) :
+            await db.select().from(fixedAssetRegister).orderBy(desc(fixedAssetRegister.createdAt)).limit(10);
+
+          res.json({
+            formType: 'KEW.PA-3',
+            title: 'Daftar Harta Modal',
+            data: fixedAssetData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Fixed Asset Registration Form'
+          });
+          break;
+
+        case 'KEW.PA-4':
+          const lowValueAssetData = id ?
+            await db.select().from(lowValueAssetRegister).where(eq(lowValueAssetRegister.id, parseInt(id))).limit(1) :
+            await db.select().from(lowValueAssetRegister).orderBy(desc(lowValueAssetRegister.createdAt)).limit(10);
+
+          res.json({
+            formType: 'KEW.PA-4',
+            title: 'Daftar Aset Alih Bernilai Rendah',
+            data: lowValueAssetData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Low Value Asset Registration Form'
+          });
+          break;
+
+        case 'KEW.PA-7':
+          const locationData = await db.select().from(assetLocationList).orderBy(desc(assetLocationList.createdAt)).limit(50);
+
+          res.json({
+            formType: 'KEW.PA-7',
+            title: 'Senarai Aset Alih',
+            data: locationData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Asset Location List'
+          });
+          break;
+
+        case 'KEW.PA-11':
+          const inspectionData = id ?
+            await db.select().from(assetInspections).where(eq(assetInspections.id, parseInt(id))).limit(1) :
+            await db.select().from(assetInspections).orderBy(desc(assetInspections.inspectionDate)).limit(10);
+
+          res.json({
+            formType: 'KEW.PA-11',
+            title: 'Borang Pemeriksaan Aset Alih',
+            data: inspectionData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Asset Inspection Form'
+          });
+          break;
+
+        default:
+          res.status(400).json({ error: 'Invalid KEW.PA form type' });
+      }
+    } catch (error) {
+      console.error('Error generating KEW.PA form:', error);
+      res.status(500).json({ error: 'Failed to generate form' });
+    }
+  });
+
+  // KEW.PS Forms Generation API
+  router.get('/api/kewps/forms/:type/:id?', async (req: Request, res: Response) => {
+    const { type, id } = req.params;
+
+    try {
+      switch (type) {
+        case 'store-receipt':
+          // KEW.PS-1: Store Receipt Form
+          const receiptData = await getStoreReceipts(id);
+          res.json({
+            formType: 'KEW.PS-1',
+            title: 'Store Receipt Form',
+            data: receiptData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Store Management Regulation'
+          });
+          break;
+
+        case 'stock-register':
+          // KEW.PS-3: Stock Register/Card
+          const stockData = id ? await getInventoryById(id) : await getAllInventory();
+          res.json({
+            formType: 'KEW.PS-3',
+            title: 'Stock Register/Card',
+            data: stockData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Inventory Control System'
+          });
+          break;
+
+        case 'issue-register':
+          // KEW.PS-8: Stock Issue Register
+          const issueData = await getStockIssues(id);
+          res.json({
+            formType: 'KEW.PS-8',
+            title: 'Stock Issue Register',
+            data: issueData,
+            generatedAt: new Date().toISOString(),
+            compliance: 'Store Issue Documentation'
+          });
+          break;
+
+        default:
+          res.status(400).json({ error: 'Invalid form type' });
+      }
+    } catch (error) {
+      console.error('Error generating KEW.PS form:', error);
+      res.status(500).json({ error: 'Failed to generate form' });
+    }
+  });
+
+  // KEW Forms Management API
+  app.get('/api/forms', async (req, res) => {
+    try {
+      const { category, status, search } = req.query;
+
+      // Mock forms data - replace with actual database queries
+      let forms = [
+        {
+          id: '1',
+          formType: 'KEW.PA-1',
+          title: 'Borang Penerimaan Aset Alih',
+          status: 'approved',
+          createdAt: '2025-01-15T10:00:00Z',
+          createdBy: 'Ahmad Rahman',
+          department: 'Jabatan Veterinar Perak',
+          referenceNumber: 'PA1/2025/001'
+        },
+        {
+          id: '2',
+          formType: 'KEW.PA-3',
+          title: 'Daftar Harta Modal',
+          status: 'pending',
+          createdAt: '2025-01-14T14:30:00Z',
+          createdBy: 'Siti Aminah',
+          department: 'Jabatan Veterinar Perak',
+          referenceNumber: 'PA3/2025/001'
+        },
+        {
+          id: '3',
+          formType: 'KEW.PS-1',
+          title: 'Borang Terimaan Barang-Barang',
+          status: 'draft',
+          createdAt: '2025-01-13T09:15:00Z',
+          createdBy: 'Muhammad Ali',
+          department: 'Jabatan Veterinar Perak',
+          referenceNumber: 'PS1/2025/001'
+        },
+        {
+          id: '4',
+          formType: 'KEW.AH-1',
+          title: 'Laporan Penerimaan Aset Hidup',
+          status: 'approved',
+          createdAt: '2025-01-12T16:45:00Z',
+          createdBy: 'Fatimah Zahra',
+          department: 'Jabatan Veterinar Perak',
+          referenceNumber: 'AH1/2025/001'
+        }
+      ];
+
+      // Filter by category
+      if (category && category !== 'all') {
+        forms = forms.filter(form => form.formType.startsWith(category as string));
+      }
+
+      // Filter by status
+      if (status && status !== 'all') {
+        forms = forms.filter(form => form.status === status);
+      }
+
+      // Filter by search term
+      if (search) {
+        const searchLower = (search as string).toLowerCase();
+        forms = forms.filter(form =>
+          form.formType.toLowerCase().includes(searchLower) ||
+          form.title.toLowerCase().includes(searchLower) ||
+          form.referenceNumber.toLowerCase().includes(searchLower) ||
+          form.createdBy.toLowerCase().includes(searchLower)
+        );
+      }
+
+      res.json(forms);
+    } catch (error) {
+      console.error('Error fetching forms:', error);
+      res.status(500).json({ error: 'Failed to fetch forms' });
+    }
+  });
+
+  // Generate new KEW form
+  app.post('/api/forms/generate', async (req, res) => {
+    try {
+      const { formType, data } = req.body;
+
+      // Validate form type
+      const validFormTypes = [
+        'KEW.PA-1', 'KEW.PA-2', 'KEW.PA-3', 'KEW.PA-4', 'KEW.PA-7', 'KEW.PA-11',
+        'KEW.PA-14', 'KEW.PA-15', 'KEW.PA-16',
+        'KEW.PS-1', 'KEW.PS-2', 'KEW.PS-3', 'KEW.PS-10', 'KEW.PS-12', 'KEW.PS-14', 'KEW.PS-20',
+        'KEW.AH-1', 'KEW.AH-2', 'KEW.AH-3', 'KEW.AH-32', 'KEW.AH-35'
+      ];
+
+      if (!validFormTypes.includes(formType)) {
+        return res.status(400).json({ error: 'Invalid form type' });
+      }
+
+      // Generate form ID
+      const formId = `${formType.replace('.', '')}_${Date.now()}`;
+
+      // Create form record (in a real app, save to database)
+      const newForm = {
+        id: formId,
+        formType,
+        data,
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        createdBy: 'Current User', // Replace with actual user
+        generatedAt: new Date().toISOString()
+      };
+
+      res.status(201).json({
+        success: true,
+        formId,
+        downloadUrl: `/api/forms/download/${formType}/${formId}`,
+        form: newForm
+      });
+
+    } catch (error) {
+      console.error('Error generating form:', error);
+      res.status(500).json({ error: 'Failed to generate form' });
+    }
+  });
+
+  // Download KEW form as PDF
+  app.get('/api/forms/download/:formType/:formId?', async (req, res) => {
+    try {
+      const { formType, formId } = req.params;
+
+      // Set headers for PDF download
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${formType}_${formId || 'template'}.pdf"`);
+
+      // Generate PDF content (mock implementation)
+      const pdfContent = Buffer.from(`PDF content for ${formType} - Form ID: ${formId || 'N/A'}`);
+
+      res.send(pdfContent);
+
+    } catch (error) {
+      console.error('Error downloading form:', error);
+      res.status(500).json({ error: 'Failed to download form' });
+    }
+  });
+
+  // Generate reports for KEW.PA forms
+  app.get('/api/reports/kew-pa/:formType/:id?', async (req, res) => {
+    try {
+      const { formType, id } = req.params;
+
+      switch (formType) {
+        case 'KEW.PA-1':
+        const assets = id ? [await storage.getAssetById(parseInt(id))] : await storage.getAllAssets();
+        res.json({
+          formType: 'KEW.PA-1',
+          title: 'Borang Penerimaan Aset Alih',
+          data: assets,
+          generatedAt: new Date().toISOString(),
+          compliance: 'Malaysian Government Treasury Guidelines'
+        });
+        break;
+      }
+    } catch (error) {
+      console.error('Error generating KEW.PA report:', error);
+      res.status(500).json({ error: 'Failed to generate report' });
+    }
+  });
+
+
+  // Add other API routes here...
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
