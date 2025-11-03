@@ -63,6 +63,7 @@ import VisitorDashboard from './pages/VisitorDashboard';
 
 // Added GVetAssetSystem import based on changes
 import GVetAssetSystem from "./pages/GVetAssetSystem";
+import ComprehensiveAssetInventorySystem from "./pages/ComprehensiveAssetInventorySystem";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -147,6 +148,9 @@ function App() {
 
                       {/* Added GVetAssetSystem route based on changes */}
                       <Route path="/gvet-system" element={<GVetAssetSystem />} />
+                      
+                      {/* Comprehensive Asset Inventory System */}
+                      <Route path="/comprehensive-asset-system" element={<ComprehensiveAssetInventorySystem />} />
 
                       {/* Advanced Features Routes */}
                       <Route path="advanced-search" element={<AdvancedSearch />} />
