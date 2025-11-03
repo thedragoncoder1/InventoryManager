@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G-VET ASSET & iSTOR SYSTEM - Premium Government Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .notification {
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .malaysia-flag {
+            background: linear-gradient(90deg, #cc0001 0%, #cc0001 25%, #ffffff 25%, #ffffff 75%, #010066 75%, #010066 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Security Notice Modal -->
+    <div id="security-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg max-w-lg w-full p-6 border-4 border-red-500">
+            <div class="text-center mb-6">
+                <div class="mx-auto mb-4 w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+                    <i class="fas fa-shield-alt text-red-600 text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-red-800">🏛️ NOTIS KESELAMATAN SISTEM KERAJAAN</h2>
+            </div>
+            <div class="space-y-4 text-sm">
+                <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                    <p class="font-medium text-red-800 mb-2">AMARAN RASMI:</p>
+                    <ul class="text-red-700 space-y-1 text-xs">
+                        <li>• Sistem ini adalah hak milik Kerajaan Malaysia</li>
+                        <li>• Akses tanpa kebenaran adalah dilarang</li>
+                        <li>• Semua aktiviti dipantau dan direkod</li>
+                        <li>• Pelanggaran tertakluk kepada tindakan undang-undang</li>
+                    </ul>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <p class="font-medium text-blue-800 mb-2">PEMATUHAN:</p>
+                    <ul class="text-blue-700 space-y-1 text-xs">
+                        <li>• Akta Rahsia Rasmi 1972</li>
+                        <li>• Peraturan Perbendaharaan Malaysia</li>
+                        <li>• Garis Panduan Keselamatan ICT Sektor Awam</li>
+                    </ul>
+                </div>
+                <button onclick="closeSecurityModal()" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded">
+                    Saya Faham dan Bersetuju
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Section -->
+    <div id="login-section" class="min-h-screen gradient-bg flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="mx-auto mb-4 w-20 h-20 bg-gradient-to-br from-blue-600 to-green-600 rounded-full flex items-center justify-center">
+                    <i class="fas fa-building text-white text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-800 to-green-700 bg-clip-text text-transparent mb-2">
+                    G-VET ASSET & iSTOR SYSTEM
+                </h1>
+                <div class="text-sm text-gray-700 space-y-1">
+                    <div class="font-medium">🏛️ SISTEM RASMI KERAJAAN MALAYSIA</div>
+                    <div class="text-xs text-blue-700">KEW.PA • KEW.PS • Info-T Framework</div>
+                    <div class="text-xs text-green-700">Jabatan Perkhidmatan Veterinar Negeri Perak</div>
+                </div>
+            </div>
+            
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username Pengguna</label>
+                    <input type="text" id="username" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500"
+                           placeholder="Masukkan nama pengguna anda">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kata Laluan</label>
+                    <input type="password" id="password" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500"
+                           placeholder="Masukkan kata laluan anda">
+                </div>
+                <div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <span id="login-error-text"></span>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-green-600 to-blue-700 hover:from-green-700 hover:to-blue-800 text-white font-medium py-2 px-4 rounded transition-colors">
+                    <i class="fas fa-users mr-2"></i> Log Masuk
+                </button>
+            </form>
+
+            <!-- Demo Accounts -->
+            <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h3 class="text-sm font-medium text-gray-600 mb-3 flex items-center">
+                    <i class="fas fa-database text-blue-600 mr-2"></i> Akaun Demo Rasmi
+                </h3>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button onclick="fillDemo('admin', 'admin123')" class="p-2 bg-red-50 border border-red-200 rounded hover:bg-red-100 transition-colors">
+                        <div class="font-semibold">Admin</div>
+                        <div class="text-gray-500">System Administrator</div>
+                    </button>
+                    <button onclick="fillDemo('manager', 'manager123')" class="p-2 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">
+                        <div class="font-semibold">Manager</div>
+                        <div class="text-gray-500">Department Manager</div>
+                    </button>
+                    <button onclick="fillDemo('staff', 'staff123')" class="p-2 bg-green-50 border border-green-200 rounded hover:bg-green-100 transition-colors">
+                        <div class="font-semibold">Staff</div>
+                        <div class="text-gray-500">Asset Staff</div>
+                    </button>
+                    <button onclick="fillDemo('visitor', 'visitor123')" class="p-2 bg-gray-50 border border-gray-200 rounded hover:bg-gray-100 transition-colors">
+                        <div class="font-semibold">Visitor</div>
+                        <div class="text-gray-500">Guest User</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="main-dashboard" class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-green-600 rounded-full flex items-center justify-center">
+                                <i class="fas fa-building text-white"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-xl font-bold text-gray-900">G-VET ASSET & iSTOR SYSTEM</h1>
+                                <p class="text-sm text-gray-600">Malaysian Government Official Portal</p>
+                            </div>
+                        </div>
+                        <div class="hidden md:block w-4 h-6 malaysia-flag rounded"></div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                            <div id="connection-status" class="flex items-center">
+                                <div class="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                                <span>Connected</span>
+                            </div>
+                        </div>
+                        <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- System Status Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-lg shadow card-hover">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-blue-100 rounded-lg">
+                            <i class="fas fa-desktop text-blue-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-sm font-medium text-gray-500">Total Assets</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="total-assets">0</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow card-hover">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-green-100 rounded-lg">
+                            <i class="fas fa-boxes text-green-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-sm font-medium text-gray-500">Total Inventory</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="total-inventory">0</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow card-hover">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-yellow-100 rounded-lg">
+                            <i class="fas fa-exclamation-triangle text-yellow-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-sm font-medium text-gray-500">Low Stock</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="low-stock">0</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow card-hover">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-purple-100 rounded-lg">
+                            <i class="fas fa-users text-purple-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-sm font-medium text-gray-500">Active Users</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="active-users">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-lg shadow p-6 mb-8">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                    <button onclick="openModule('assets')" class="p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors card-hover">
+                        <i class="fas fa-desktop text-blue-600 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Assets</p>
+                    </button>
+                    <button onclick="openModule('inventory')" class="p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors card-hover">
+                        <i class="fas fa-boxes text-green-600 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Inventory</p>
+                    </button>
+                    <button onclick="openModule('analytics')" class="p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors card-hover">
+                        <i class="fas fa-chart-line text-purple-600 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Analytics</p>
+                    </button>
+                    <button onclick="openModule('qrcode')" class="p-4 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition-colors card-hover">
+                        <i class="fas fa-qrcode text-yellow-600 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">QR Code</p>
+                    </button>
+                    <button onclick="openModule('forms')" class="p-4 bg-red-50 hover:bg-red-100 rounded-lg transition-colors card-hover">
+                        <i class="fas fa-file-alt text-red-600 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Forms</p>
+                    </button>
+                    <button onclick="openModule('admin')" class="p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors card-hover">
+                        <i class="fas fa-cog text-gray-600 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Admin</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Integration Status -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">System Integration Status</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-sm font-medium">Info-T Aset</span>
+                            </div>
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Connected</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-sm font-medium">iStor System</span>
+                            </div>
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Connected</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-sm font-medium">KEW.PA Framework</span>
+                            </div>
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Active</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-sm font-medium">KEW.PS Framework</span>
+                            </div>
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Active</span>
+                        </div>
+                    </div>
+                    <button onclick="verifySystem()" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm">
+                        <i class="fas fa-shield-alt mr-2"></i>Verify System
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Recent Activities</h2>
+                    <div id="recent-activities" class="space-y-3">
+                        <!-- Activities will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compliance Dashboard -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Government Compliance Dashboard</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <div class="flex items-center mb-2">
+                            <i class="fas fa-clipboard-list text-blue-600 mr-2"></i>
+                            <h3 class="font-medium text-blue-800">KEW.PA Forms</h3>
+                        </div>
+                        <p class="text-2xl font-bold text-blue-900">36</p>
+                        <p class="text-xs text-blue-600">Available Templates</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <div class="flex items-center mb-2">
+                            <i class="fas fa-store text-green-600 mr-2"></i>
+                            <h3 class="font-medium text-green-800">KEW.PS Forms</h3>
+                        </div>
+                        <p class="text-2xl font-bold text-green-900">36</p>
+                        <p class="text-xs text-green-600">Store Management</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <div class="flex items-center mb-2">
+                            <i class="fas fa-database text-purple-600 mr-2"></i>
+                            <h3 class="font-medium text-purple-800">Integration</h3>
+                        </div>
+                        <p class="text-2xl font-bold text-purple-900">Active</p>
+                        <p class="text-xs text-purple-600">Synchronized</p>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-lg">
+                        <div class="flex items-center mb-2">
+                            <i class="fas fa-chart-pie text-orange-600 mr-2"></i>
+                            <h3 class="font-medium text-orange-800">Data Quality</h3>
+                        </div>
+                        <p class="text-2xl font-bold text-orange-900">98%</p>
+                        <p class="text-xs text-orange-600">Information Accuracy</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="/static/js/premium.js"></script>
+    <script>
+        let isLoggedIn = false;
+        let currentUser = null;
+
+        // Demo users
+        const demoUsers = {
+            admin: { password: 'admin123', role: 'System Administrator' },
+            manager: { password: 'manager123', role: 'Department Manager' },
+            staff: { password: 'staff123', role: 'Asset Staff' },
+            visitor: { password: 'visitor123', role: 'Guest User' }
+        };
+
+        function closeSecurityModal() {
+            document.getElementById('security-modal').style.display = 'none';
+            document.getElementById('login-section').style.display = 'flex';
+        }
+
+        function fillDemo(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
+        }
+
+        function showLoginError(message) {
+            const errorDiv = document.getElementById('login-error');
+            const errorText = document.getElementById('login-error-text');
+            errorText.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function hideLoginError() {
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function login(username, password) {
+            if (demoUsers[username] && demoUsers[username].password === password) {
+                isLoggedIn = true;
+                currentUser = { username, role: demoUsers[username].role };
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('main-dashboard').style.display = 'block';
+                return true;
+            }
+            return false;
+        }
+
+        function logout() {
+            isLoggedIn = false;
+            currentUser = null;
+            document.getElementById('main-dashboard').style.display = 'none';
+            document.getElementById('login-section').style.display = 'flex';
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Handle login form
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                hideLoginError();
+                
+                const username = document.getElementById('username').value.toLowerCase();
+                const password = document.getElementById('password').value;
+                
+                if (login(username, password)) {
+                    console.log('Login successful for:', username);
+                } else {
+                    showLoginError('Invalid username or password. Please verify your credentials.');
+                }
+            });
+
+            // Global keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                    e.preventDefault();
+                    if (window.GVETSystem) {
+                        window.GVETSystem.showNotification('Global search activated (Ctrl+K)', 'info');
+                    }
+                }
+            });
+
+            console.log('🏛️ G-VET Premium Dashboard initialized');
+        });
+
+        // Global functions for module access
+        window.openModule = function(moduleName) {
+            if (window.premiumSystem) {
+                window.premiumSystem.constructor.prototype.openModule = function(moduleName) {
+                    console.log(`🔄 Opening module: ${moduleName}`);
+                    
+                    const moduleUrls = {
+                        assets: '/api/assets',
+                        inventory: '/api/inventory', 
+                        analytics: '/api/analytics/assets',
+                        qrcode: '/api/qr/generate',
+                        forms: '/api/forms/kewpa/kewpa-1',
+                        admin: '/api/users'
+                    };
+                    
+                    if (moduleUrls[moduleName]) {
+                        window.open(moduleUrls[moduleName], '_blank');
+                    } else {
+                        this.showNotification(`${moduleName} module will be available in the full version`, 'info');
+                    }
+                };
+                openModule(moduleName);
+            }
+        };
+
+        window.verifySystem = async function() {
+            if (window.GVETSystem && window.GVETSystem.verify) {
+                await window.GVETSystem.verify();
+            }
+        };
+    </script>
+</body>
+</html>

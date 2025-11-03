@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './components/ui/theme-provider';
@@ -54,6 +54,7 @@ import ReportsAnalytics from './pages/ReportsAnalytics';
 
 // Visitor Access
 import VisitorDashboard from './pages/VisitorDashboard';
+import ComprehensiveAssetManagement from './pages/ComprehensiveAssetManagement';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -143,6 +144,7 @@ function App() {
 
                       {/* Visitor Routes */}
                       <Route path="visitor" element={<VisitorDashboard />} />
+                      <Route path="/comprehensive-asset-management" element={<ComprehensiveAssetManagement />} />
                     </Route>
                   </Routes>
                 </div>

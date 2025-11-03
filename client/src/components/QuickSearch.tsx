@@ -77,27 +77,27 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
   // Fuzzy matching function
   const fuzzyMatch = (text: string, query: string): { score: number; highlights: string[] } => {
     if (!query) return { score: 0, highlights: [] };
-    
+
     const queryLower = query.toLowerCase();
     const textLower = text.toLowerCase();
-    
+
     // Exact match gets highest score
     if (textLower.includes(queryLower)) {
       return { score: 100, highlights: [query] };
     }
-    
+
     // Character matching with position scoring
     let score = 0;
     let queryIndex = 0;
     const highlights: string[] = [];
-    
+
     for (let i = 0; i < textLower.length && queryIndex < queryLower.length; i++) {
       if (textLower[i] === queryLower[queryIndex]) {
         score += (queryLower.length - queryIndex) * 2; // Earlier matches score higher
         queryIndex++;
       }
     }
-    
+
     // Bonus for matching word boundaries
     const words = textLower.split(/\s+/);
     for (const word of words) {
@@ -107,7 +107,7 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
         break;
       }
     }
-    
+
     return { score: queryIndex === queryLower.length ? score : 0, highlights };
   };
 
@@ -127,9 +127,9 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
         const tagMatch = fuzzyMatch(asset.assetTag || "", searchQuery);
         const categoryMatch = fuzzyMatch(asset.category || "", searchQuery);
         const departmentMatch = fuzzyMatch(asset.department || "", searchQuery);
-        
+
         const maxScore = Math.max(titleMatch.score, tagMatch.score, categoryMatch.score, departmentMatch.score);
-        
+
         if (maxScore > 0) {
           searchResults.push({
             id: `asset-${asset.id}`,
@@ -150,9 +150,9 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
         const nameMatch = fuzzyMatch(item.name || "", searchQuery);
         const skuMatch = fuzzyMatch(item.sku || "", searchQuery);
         const categoryMatch = fuzzyMatch(item.category || "", searchQuery);
-        
+
         const maxScore = Math.max(nameMatch.score, skuMatch.score, categoryMatch.score);
-        
+
         if (maxScore > 0) {
           searchResults.push({
             id: `inventory-${item.id}`,
@@ -172,9 +172,9 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
       suppliers.forEach((supplier: any) => {
         const nameMatch = fuzzyMatch(supplier.name || "", searchQuery);
         const contactMatch = fuzzyMatch(supplier.contactPerson || "", searchQuery);
-        
+
         const maxScore = Math.max(nameMatch.score, contactMatch.score);
-        
+
         if (maxScore > 0) {
           searchResults.push({
             id: `supplier-${supplier.id}`,
@@ -195,9 +195,9 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
         const typeMatch = fuzzyMatch(movement.movementType || "", searchQuery);
         const fromMatch = fuzzyMatch(movement.fromLocation || "", searchQuery);
         const toMatch = fuzzyMatch(movement.toLocation || "", searchQuery);
-        
+
         const maxScore = Math.max(typeMatch.score, fromMatch.score, toMatch.score);
-        
+
         if (maxScore > 0) {
           searchResults.push({
             id: `movement-${movement.id}`,
@@ -217,9 +217,9 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
       inspections.forEach((inspection: any) => {
         const typeMatch = fuzzyMatch(inspection.inspectionType || "", searchQuery);
         const statusMatch = fuzzyMatch(inspection.status || "", searchQuery);
-        
+
         const maxScore = Math.max(typeMatch.score, statusMatch.score);
-        
+
         if (maxScore > 0) {
           searchResults.push({
             id: `inspection-${inspection.id}`,
@@ -239,9 +239,9 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
       maintenance.forEach((record: any) => {
         const typeMatch = fuzzyMatch(record.maintenanceType || "", searchQuery);
         const statusMatch = fuzzyMatch(record.status || "", searchQuery);
-        
+
         const maxScore = Math.max(typeMatch.score, statusMatch.score);
-        
+
         if (maxScore > 0) {
           searchResults.push({
             id: `maintenance-${record.id}`,
