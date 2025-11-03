@@ -48,6 +48,227 @@ export interface IStorage {
   deleteMovement(id: number): Promise<boolean>;
 }
 
+// In-memory storage implementation
+export class MemoryStorage implements IStorage {
+  private users: User[] = [];
+  private inventoryItems: InventoryItem[] = [];
+  private assets: Asset[] = [];
+  private suppliers: Supplier[] = [];
+  private movements: AssetMovement[] = [];
+  private nextUserId = 1;
+  private nextInventoryId = 1;
+  private nextAssetId = 1;
+  private nextSupplierId = 1;
+  private nextMovementId = 1;
+
+  // User Operations
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.find(u => u.id === id);
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return this.users.find(u => u.username === username);
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const newUser: User = {
+      id: this.nextUserId++,
+      ...user,
+    };
+    this.users.push(newUser);
+    return newUser;
+  }
+
+  async updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const index = this.users.findIndex(u => u.id === id);
+    if (index === -1) return undefined;
+    this.users[index] = { ...this.users[index], ...userData };
+    return this.users[index];
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return [...this.users];
+  }
+
+  // Inventory Operations
+  async getAllInventoryItems(): Promise<InventoryItem[]> {
+    return [...this.inventoryItems].sort((a, b) => 
+      (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)
+    );
+  }
+
+  async getInventoryItemById(id: number): Promise<InventoryItem | undefined> {
+    return this.inventoryItems.find(item => item.id === id);
+  }
+
+  async getInventoryItemBySku(sku: string): Promise<InventoryItem | undefined> {
+    return this.inventoryItems.find(item => item.sku === sku);
+  }
+
+  async createInventoryItem(item: InsertInventoryItem): Promise<InventoryItem> {
+    const now = new Date();
+    const newItem: InventoryItem = {
+      id: this.nextInventoryId++,
+      ...item,
+      status: item.status || 'active',
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.inventoryItems.push(newItem);
+    return newItem;
+  }
+
+  async updateInventoryItem(id: number, item: UpdateInventoryItem): Promise<InventoryItem | undefined> {
+    const index = this.inventoryItems.findIndex(i => i.id === id);
+    if (index === -1) return undefined;
+    this.inventoryItems[index] = {
+      ...this.inventoryItems[index],
+      ...item,
+      updatedAt: new Date(),
+    };
+    return this.inventoryItems[index];
+  }
+
+  async deleteInventoryItem(id: number): Promise<boolean> {
+    const index = this.inventoryItems.findIndex(i => i.id === id);
+    if (index === -1) return false;
+    this.inventoryItems.splice(index, 1);
+    return true;
+  }
+
+  // Asset Operations
+  async getAllAssets(): Promise<Asset[]> {
+    return [...this.assets].sort((a, b) => 
+      (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)
+    );
+  }
+
+  async getAssetById(id: number): Promise<Asset | undefined> {
+    return this.assets.find(asset => asset.id === id);
+  }
+
+  async getAssetByTag(assetTag: string): Promise<Asset | undefined> {
+    return this.assets.find(asset => asset.assetTag === assetTag);
+  }
+
+  async createAsset(asset: InsertAsset): Promise<Asset> {
+    const now = new Date();
+    const newAsset: Asset = {
+      id: this.nextAssetId++,
+      ...asset,
+      status: asset.status || 'active',
+      condition: asset.condition || 'good',
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.assets.push(newAsset);
+    return newAsset;
+  }
+
+  async updateAsset(id: number, asset: UpdateAsset): Promise<Asset | undefined> {
+    const index = this.assets.findIndex(a => a.id === id);
+    if (index === -1) return undefined;
+    this.assets[index] = {
+      ...this.assets[index],
+      ...asset,
+      updatedAt: new Date(),
+    };
+    return this.assets[index];
+  }
+
+  async deleteAsset(id: number): Promise<boolean> {
+    const index = this.assets.findIndex(a => a.id === id);
+    if (index === -1) return false;
+    this.assets.splice(index, 1);
+    return true;
+  }
+
+  // Supplier Operations
+  async getAllSuppliers(): Promise<Supplier[]> {
+    return [...this.suppliers].sort((a, b) => 
+      (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)
+    );
+  }
+
+  async getSupplierById(id: number): Promise<Supplier | undefined> {
+    return this.suppliers.find(s => s.id === id);
+  }
+
+  async createSupplier(supplier: InsertSupplier): Promise<Supplier> {
+    const now = new Date();
+    const newSupplier: Supplier = {
+      id: this.nextSupplierId++,
+      ...supplier,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.suppliers.push(newSupplier);
+    return newSupplier;
+  }
+
+  async updateSupplier(id: number, updateData: UpdateSupplier): Promise<Supplier | undefined> {
+    const index = this.suppliers.findIndex(s => s.id === id);
+    if (index === -1) return undefined;
+    this.suppliers[index] = {
+      ...this.suppliers[index],
+      ...updateData,
+      updatedAt: new Date(),
+    };
+    return this.suppliers[index];
+  }
+
+  async deleteSupplier(id: number): Promise<boolean> {
+    const index = this.suppliers.findIndex(s => s.id === id);
+    if (index === -1) return false;
+    this.suppliers.splice(index, 1);
+    return true;
+  }
+
+  // Asset Movement Operations
+  async getAllMovements(): Promise<AssetMovement[]> {
+    return [...this.movements].sort((a, b) => 
+      (b.requestDate?.getTime() || 0) - (a.requestDate?.getTime() || 0)
+    );
+  }
+
+  async getMovementsByAssetId(assetId: number): Promise<AssetMovement[]> {
+    return this.movements
+      .filter(m => m.assetId === assetId)
+      .sort((a, b) => (b.requestDate?.getTime() || 0) - (a.requestDate?.getTime() || 0));
+  }
+
+  async getMovementById(id: number): Promise<AssetMovement | undefined> {
+    return this.movements.find(m => m.id === id);
+  }
+
+  async createMovement(movement: InsertMovement): Promise<AssetMovement> {
+    const newMovement: AssetMovement = {
+      id: this.nextMovementId++,
+      ...movement,
+      status: movement.status || 'pending',
+      requestDate: movement.requestDate || new Date(),
+      approvalDate: null,
+      returnDate: null,
+    };
+    this.movements.push(newMovement);
+    return newMovement;
+  }
+
+  async updateMovement(id: number, updateData: UpdateMovement): Promise<AssetMovement | undefined> {
+    const index = this.movements.findIndex(m => m.id === id);
+    if (index === -1) return undefined;
+    this.movements[index] = { ...this.movements[index], ...updateData };
+    return this.movements[index];
+  }
+
+  async deleteMovement(id: number): Promise<boolean> {
+    const index = this.movements.findIndex(m => m.id === id);
+    if (index === -1) return false;
+    this.movements.splice(index, 1);
+    return true;
+  }
+}
+
 export class DatabaseStorage implements IStorage {
   // User Operations
   async getUser(id: number): Promise<User | undefined> {
@@ -247,4 +468,6 @@ export class DatabaseStorage implements IStorage {
   }
 }
 
-export const storage = new DatabaseStorage();
+// Use MemoryStorage temporarily until database connection is fixed
+export const storage = new MemoryStorage();
+//export const storage = new DatabaseStorage();
