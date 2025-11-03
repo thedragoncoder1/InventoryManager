@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -195,7 +194,7 @@ const GVetAssetSystem: React.FC = () => {
       name: 'Pegawai Sistem'
     });
     setIsLoggedIn(true);
-    
+
     // Add welcome notification
     setNotifications([{
       id: 1,
@@ -282,7 +281,7 @@ const GVetAssetSystem: React.FC = () => {
                   )}
                 </Button>
               </div>
-              
+
               <div className="flex items-center space-x-2">
                 <div className="text-right">
                   <p className="text-sm font-medium text-gray-900">{user.name}</p>
@@ -295,7 +294,7 @@ const GVetAssetSystem: React.FC = () => {
             </div>
           </div>
         </div>
-        
+
         {/* Malaysia Flag Strip */}
         <div className="h-1 bg-gradient-to-r from-red-500 via-white to-blue-800"></div>
       </header>
@@ -416,6 +415,63 @@ const GVetAssetSystem: React.FC = () => {
                   </CardHeader>
                 </Card>
               ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* G-VET System Status */}
+        <Card className="bg-gradient-to-br from-white to-blue-50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-blue-700">
+              <Shield className="w-5 h-5" />
+              Status Sistem G-VET
+            </CardTitle>
+            <CardDescription>
+              Integrasi penuh antara Info-T Asset, iStor, dan sistem G-VET
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  <div>
+                    <span className="text-sm font-medium">Info-T Asset System</span>
+                    <p className="text-xs text-gray-500">Pengurusan aset kerajaan</p>
+                  </div>
+                </div>
+                <Badge className="bg-green-100 text-green-800 border-green-200">Tersambung</Badge>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  <div>
+                    <span className="text-sm font-medium">iStor Inventory System</span>
+                    <p className="text-xs text-gray-500">Pengurusan inventori stor</p>
+                  </div>
+                </div>
+                <Badge className="bg-green-100 text-green-800 border-green-200">Aktif</Badge>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  <div>
+                    <span className="text-sm font-medium">G-VET Asset & iSTOR Portal</span>
+                    <p className="text-xs text-gray-500">Portal bersepadu</p>
+                  </div>
+                </div>
+                <Badge className="bg-green-100 text-green-800 border-green-200">Online</Badge>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center gap-3">
+                  <QrCode className="w-5 h-5 text-blue-600" />
+                  <div>
+                    <span className="text-sm font-medium">QR Code Integration</span>
+                    <p className="text-xs text-gray-500">Penjana dan pengimbas QR</p>
+                  </div>
+                </div>
+                <Badge className="bg-blue-100 text-blue-800 border-blue-200">Siap</Badge>
+              </div>
             </div>
           </CardContent>
         </Card>
