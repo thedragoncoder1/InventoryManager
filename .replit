@@ -16,7 +16,7 @@ localPort = 5000
 externalPort = 5000
 
 [workflows]
-runButton = "Enhanced System Start"
+runButton = "Start Dev Server"
 
 [[workflows.workflow]]
 name = "Project"
@@ -66,6 +66,15 @@ mode = "sequential"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm install"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+
+[[workflows.workflow]]
+name = "Start Dev Server"
+author = 41504703
+mode = "sequential"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
