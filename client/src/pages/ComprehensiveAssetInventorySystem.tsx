@@ -1533,7 +1533,7 @@ export default function ComprehensiveAssetInventorySystem() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="capital">Harta Modal (≥RM2,000)</SelectItem>
-                      <SelectItem value="low-value">Bernilai Rendah (<RM2,000)</SelectItem>
+                      <SelectItem value="low-value">Bernilai Rendah (&lt;RM2,000)</SelectItem>
                       <SelectItem value="consumable">Habis Pakai</SelectItem>
                     </SelectContent>
                   </Select>
