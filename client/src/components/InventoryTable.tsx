@@ -7,7 +7,7 @@ import { type InventoryItem } from "@shared/schema";
 import { Badge } from "./ui/badge";
 import { Skeleton } from "./ui/skeleton";
 import TablePagination from "./TablePagination";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const ITEMS_PER_PAGE = 5;
 
@@ -27,13 +27,15 @@ const InventoryTable = () => {
     queryKey: ['/api/inventory'],
   });
 
-  if (error) {
-    toast({
-      variant: "destructive",
-      title: "Error",
-      description: "Failed to load inventory items",
-    });
-  }
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load inventory items",
+      });
+    }
+  }, [error, toast]);
 
   const handleEdit = (item: InventoryItem) => {
     setCurrentItem(item);
