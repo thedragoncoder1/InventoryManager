@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { MainNavigation } from '../navigation/MainNavigation';
 import { BrandHeader } from '../brand/BrandHeader';
-import { QuickSearch } from '../QuickSearch';
+import QuickSearch from '../QuickSearch';
 import { SystemStatus } from '../navigation/SystemStatus';
 import { UserProfile } from '../navigation/UserProfile';
 import { QuickActions } from '../navigation/QuickActions';

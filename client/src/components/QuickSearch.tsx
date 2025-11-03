@@ -462,4 +462,5 @@ const QuickSearch = ({ isOpen, onClose }: QuickSearchProps) => {
   );
 };
 
+export { QuickSearch };
 export default QuickSearch;

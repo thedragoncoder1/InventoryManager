@@ -61,6 +61,9 @@ import ReportsAnalytics from './pages/ReportsAnalytics';
 // Visitor Access
 import VisitorDashboard from './pages/VisitorDashboard';
 
+// Added GVetAssetSystem import based on changes
+import GVetAssetSystem from "./pages/GVetAssetSystem";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -141,6 +144,9 @@ function App() {
                       <Route path="inventory" element={<Inventory />} />
                       <Route path="suppliers" element={<Suppliers />} />
                       <Route path="reports" element={<ReportsAnalytics />} />
+
+                      {/* Added GVetAssetSystem route based on changes */}
+                      <Route path="/gvet-system" element={<GVetAssetSystem />} />
 
                       {/* Advanced Features Routes */}
                       <Route path="advanced-search" element={<AdvancedSearch />} />
