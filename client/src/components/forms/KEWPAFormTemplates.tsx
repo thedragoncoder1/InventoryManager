@@ -1,395 +1,465 @@
-import React from "react";
+
+import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { ModernCard } from "@/components/shared/ModernCard";
+import { ModernButton } from "@/components/shared/ModernButton";
 import { ModernBadge } from "@/components/shared/ModernBadge";
-import { Building2, FileText, Calendar, User, DollarSign, MapPin, Truck, CheckCircle } from "lucide-react";
+import { 
+  FileText, 
+  Building2, 
+  Package, 
+  Calendar, 
+  DollarSign,
+  User,
+  MapPin,
+  CheckCircle,
+  Save,
+  Print,
+  Download
+} from "lucide-react";
 
-// KEW.PA-1: Asset Reception Record
-export function KEWPAForm1({ onSubmit, initialData }: { onSubmit: (data: any) => void, initialData?: any }) {
+interface FormProps {
+  onSubmit: (data: any) => void;
+  initialData?: any;
+}
+
+// KEW.PA-1: Asset Reception Form
+const KEWPAForm1: React.FC<FormProps> = ({ onSubmit, initialData = {} }) => {
+  const [formData, setFormData] = useState({
+    receiptDate: initialData.receiptDate || '',
+    supplierName: initialData.supplierName || '',
+    supplierAddress: initialData.supplierAddress || '',
+    deliveryOrder: initialData.deliveryOrder || '',
+    purchaseOrder: initialData.purchaseOrder || '',
+    contractNumber: initialData.contractNumber || '',
+    assetDescription: initialData.assetDescription || '',
+    quantity: initialData.quantity || '',
+    unitPrice: initialData.unitPrice || '',
+    totalValue: initialData.totalValue || '',
+    receivedBy: initialData.receivedBy || '',
+    designation: initialData.designation || '',
+    condition: initialData.condition || 'good',
+    remarks: initialData.remarks || ''
+  });
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value,
+      ...(field === 'quantity' || field === 'unitPrice' ? {
+        totalValue: (parseFloat(prev.quantity || '0') * parseFloat(prev.unitPrice || '0')).toString()
+      } : {})
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit({ ...formData, formType: 'KEW.PA-1' });
+  };
+
   return (
     <ModernCard variant="kewpa">
-      <CardHeader className="bg-blue-50 border-b">
+      <CardHeader>
         <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
-              KEW.PA-1: Asset Reception Record
-            </CardTitle>
-            <CardDescription>Record of Asset Reception (Rekod Penerimaan Aset)</CardDescription>
+          <div className="flex items-center gap-2">
+            <Package className="h-6 w-6 text-blue-600" />
+            <div>
+              <CardTitle>KEW.PA-1: Borang Terimaan Aset</CardTitle>
+              <CardDescription>Asset Reception Form - Record receipt of assets</CardDescription>
+            </div>
           </div>
-          <ModernBadge variant="kewpa">KEW.PA</ModernBadge>
+          <ModernBadge variant="kewpa">Official Form</ModernBadge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6 p-6">
-        {/* Header Information */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="reception-date">Date of Reception</Label>
-            <Input type="date" id="reception-date" defaultValue={initialData?.receptionDate} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="reception-number">Reception Number</Label>
-            <Input id="reception-number" placeholder="R/2025/001" defaultValue={initialData?.receptionNumber} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="department">Receiving Department</Label>
-            <Input id="department" placeholder="IT Department" defaultValue={initialData?.department} />
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Asset Details */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-blue-600" />
-            Asset Information
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Supplier Information */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg">
+            <h3 className="col-span-full font-semibold text-blue-900 mb-2">Supplier Information</h3>
             <div className="space-y-2">
-              <Label htmlFor="asset-description">Asset Description</Label>
-              <Textarea 
-                id="asset-description" 
-                placeholder="Detailed description of the asset..." 
-                defaultValue={initialData?.assetDescription}
+              <Label htmlFor="receiptDate">Receipt Date *</Label>
+              <Input
+                id="receiptDate"
+                type="date"
+                value={formData.receiptDate}
+                onChange={(e) => handleInputChange('receiptDate', e.target.value)}
+                required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="asset-category">Asset Category</Label>
-              <Select defaultValue={initialData?.assetCategory}>
+              <Label htmlFor="supplierName">Supplier Name *</Label>
+              <Input
+                id="supplierName"
+                value={formData.supplierName}
+                onChange={(e) => handleInputChange('supplierName', e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2 col-span-full">
+              <Label htmlFor="supplierAddress">Supplier Address *</Label>
+              <Textarea
+                id="supplierAddress"
+                value={formData.supplierAddress}
+                onChange={(e) => handleInputChange('supplierAddress', e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          {/* Order Information */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+            <h3 className="col-span-full font-semibold text-gray-900 mb-2">Order Information</h3>
+            <div className="space-y-2">
+              <Label htmlFor="deliveryOrder">Delivery Order No.</Label>
+              <Input
+                id="deliveryOrder"
+                value={formData.deliveryOrder}
+                onChange={(e) => handleInputChange('deliveryOrder', e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="purchaseOrder">Purchase Order No.</Label>
+              <Input
+                id="purchaseOrder"
+                value={formData.purchaseOrder}
+                onChange={(e) => handleInputChange('purchaseOrder', e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="contractNumber">Contract Number</Label>
+              <Input
+                id="contractNumber"
+                value={formData.contractNumber}
+                onChange={(e) => handleInputChange('contractNumber', e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Asset Information */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-green-50 rounded-lg">
+            <h3 className="col-span-full font-semibold text-green-900 mb-2">Asset Information</h3>
+            <div className="space-y-2 col-span-full">
+              <Label htmlFor="assetDescription">Asset Description *</Label>
+              <Textarea
+                id="assetDescription"
+                value={formData.assetDescription}
+                onChange={(e) => handleInputChange('assetDescription', e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="quantity">Quantity *</Label>
+              <Input
+                id="quantity"
+                type="number"
+                value={formData.quantity}
+                onChange={(e) => handleInputChange('quantity', e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="unitPrice">Unit Price (RM) *</Label>
+              <Input
+                id="unitPrice"
+                type="number"
+                step="0.01"
+                value={formData.unitPrice}
+                onChange={(e) => handleInputChange('unitPrice', e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="totalValue">Total Value (RM)</Label>
+              <Input
+                id="totalValue"
+                type="number"
+                step="0.01"
+                value={formData.totalValue}
+                readOnly
+                className="bg-gray-100"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="condition">Asset Condition *</Label>
+              <Select value={formData.condition} onValueChange={(value) => handleInputChange('condition', value)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="furniture">Furniture & Fittings</SelectItem>
-                  <SelectItem value="equipment">Equipment</SelectItem>
-                  <SelectItem value="vehicle">Vehicle</SelectItem>
-                  <SelectItem value="building">Building & Structure</SelectItem>
-                  <SelectItem value="computer">Computer & IT Equipment</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="quantity">Quantity</Label>
-              <Input type="number" id="quantity" placeholder="1" defaultValue={initialData?.quantity} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="unit-price">Unit Price (RM)</Label>
-              <Input type="number" step="0.01" id="unit-price" placeholder="0.00" defaultValue={initialData?.unitPrice} />
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Supplier Information */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg flex items-center gap-2">
-            <Truck className="h-5 w-5 text-blue-600" />
-            Supplier Information
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="supplier-name">Supplier Name</Label>
-              <Input id="supplier-name" placeholder="Company Name Sdn Bhd" defaultValue={initialData?.supplierName} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="supplier-address">Supplier Address</Label>
-              <Textarea id="supplier-address" placeholder="Complete address..." defaultValue={initialData?.supplierAddress} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="delivery-note">Delivery Note Number</Label>
-              <Input id="delivery-note" placeholder="DN-2025-001" defaultValue={initialData?.deliveryNote} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="invoice-number">Invoice Number</Label>
-              <Input id="invoice-number" placeholder="INV-2025-001" defaultValue={initialData?.invoiceNumber} />
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Authorization */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg flex items-center gap-2">
-            <User className="h-5 w-5 text-blue-600" />
-            Authorization
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="received-by">Received By</Label>
-              <Input id="received-by" placeholder="Officer Name" defaultValue={initialData?.receivedBy} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="received-date">Date Received</Label>
-              <Input type="date" id="received-date" defaultValue={initialData?.receivedDate} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="verified-by">Verified By</Label>
-              <Input id="verified-by" placeholder="Supervisor Name" defaultValue={initialData?.verifiedBy} />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-4 pt-4">
-          <Button onClick={() => onSubmit({})} className="bg-blue-600 hover:bg-blue-700">
-            <CheckCircle className="h-4 w-4 mr-2" />
-            Submit KEW.PA-1
-          </Button>
-          <Button variant="outline">Save Draft</Button>
-          <Button variant="outline">Print Form</Button>
-        </div>
-      </CardContent>
-    </ModernCard>
-  );
-}
-
-// KEW.PA-2: Asset Registration Certificate
-export function KEWPAForm2({ onSubmit, initialData }: { onSubmit: (data: any) => void, initialData?: any }) {
-  return (
-    <ModernCard variant="kewpa">
-      <CardHeader className="bg-blue-50 border-b">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
-              KEW.PA-2: Asset Registration Certificate
-            </CardTitle>
-            <CardDescription>Certificate of Asset Registration (Sijil Pendaftaran Aset)</CardDescription>
-          </div>
-          <ModernBadge variant="kewpa">KEW.PA</ModernBadge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6 p-6">
-        {/* Asset Registration Details */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="registration-date">Registration Date</Label>
-            <Input type="date" id="registration-date" defaultValue={initialData?.registrationDate} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="asset-tag">Asset Tag Number</Label>
-            <Input id="asset-tag" placeholder="AST-2025-001" defaultValue={initialData?.assetTag} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="registration-number">Registration Number</Label>
-            <Input id="registration-number" placeholder="REG/2025/001" defaultValue={initialData?.registrationNumber} />
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Asset Classification */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg">Asset Classification</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="asset-type">Asset Type</Label>
-              <Select defaultValue={initialData?.assetType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="capital">Capital Asset (≥RM2,000)</SelectItem>
-                  <SelectItem value="low-value">Low Value Asset (&lt;RM2,000)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="depreciation-rate">Depreciation Rate (%)</Label>
-              <Input type="number" step="0.1" id="depreciation-rate" placeholder="10.0" defaultValue={initialData?.depreciationRate} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="useful-life">Useful Life (Years)</Label>
-              <Input type="number" id="useful-life" placeholder="5" defaultValue={initialData?.usefulLife} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="asset-condition">Asset Condition</Label>
-              <Select defaultValue={initialData?.assetCondition}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select condition" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="excellent">Excellent</SelectItem>
                   <SelectItem value="good">Good</SelectItem>
                   <SelectItem value="fair">Fair</SelectItem>
-                  <SelectItem value="poor">Poor</SelectItem>
+                  <SelectItem value="damaged">Damaged</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-        </div>
 
-        <Separator />
-
-        {/* Location Assignment */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg flex items-center gap-2">
-            <MapPin className="h-5 w-5 text-blue-600" />
-            Location Assignment
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Receiver Information */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-amber-50 rounded-lg">
+            <h3 className="col-span-full font-semibold text-amber-900 mb-2">Receiver Information</h3>
             <div className="space-y-2">
-              <Label htmlFor="assigned-location">Assigned Location</Label>
-              <Input id="assigned-location" placeholder="Room 301, Building A" defaultValue={initialData?.assignedLocation} />
+              <Label htmlFor="receivedBy">Received By *</Label>
+              <Input
+                id="receivedBy"
+                value={formData.receivedBy}
+                onChange={(e) => handleInputChange('receivedBy', e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="custodian">Asset Custodian</Label>
-              <Input id="custodian" placeholder="Ahmad bin Ali" defaultValue={initialData?.custodian} />
+              <Label htmlFor="designation">Designation *</Label>
+              <Input
+                id="designation"
+                value={formData.designation}
+                onChange={(e) => handleInputChange('designation', e.target.value)}
+                required
+              />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="custodian-department">Custodian Department</Label>
-              <Input id="custodian-department" placeholder="Finance Department" defaultValue={initialData?.custodianDepartment} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="custodian-phone">Custodian Phone</Label>
-              <Input id="custodian-phone" placeholder="03-1234-5678" defaultValue={initialData?.custodianPhone} />
+            <div className="space-y-2 col-span-full">
+              <Label htmlFor="remarks">Remarks</Label>
+              <Textarea
+                id="remarks"
+                value={formData.remarks}
+                onChange={(e) => handleInputChange('remarks', e.target.value)}
+              />
             </div>
           </div>
-        </div>
 
-        <div className="flex gap-4 pt-4">
-          <Button onClick={() => onSubmit({})} className="bg-blue-600 hover:bg-blue-700">
-            <CheckCircle className="h-4 w-4 mr-2" />
-            Issue Certificate
-          </Button>
-          <Button variant="outline">Generate QR Code</Button>
-          <Button variant="outline">Print Certificate</Button>
-        </div>
+          <div className="flex gap-4 pt-4">
+            <ModernButton type="submit" variant="kewpa" className="flex-1">
+              <Save className="h-4 w-4 mr-2" />
+              Submit Form
+            </ModernButton>
+            <Button type="button" variant="outline">
+              <Print className="h-4 w-4 mr-2" />
+              Print
+            </Button>
+            <Button type="button" variant="outline">
+              <Download className="h-4 w-4 mr-2" />
+              Export PDF
+            </Button>
+          </div>
+        </form>
       </CardContent>
     </ModernCard>
   );
-}
+};
 
-// KEW.PA-3: Asset Register
-export function KEWPAForm3({ onSubmit, initialData }: { onSubmit: (data: any) => void, initialData?: any }) {
+// KEW.PA-2: Capital Asset Registry
+const KEWPAForm2: React.FC<FormProps> = ({ onSubmit, initialData = {} }) => {
+  const [formData, setFormData] = useState({
+    nationalCode: initialData.nationalCode || '',
+    assetCategory: initialData.assetCategory || '',
+    assetSubCategory: initialData.assetSubCategory || '',
+    originalValue: initialData.originalValue || '',
+    acquisitionDate: initialData.acquisitionDate || '',
+    usefulLife: initialData.usefulLife || '',
+    depreciationMethod: initialData.depreciationMethod || 'straight_line',
+    currentValue: initialData.currentValue || '',
+    location: initialData.location || '',
+    custodian: initialData.custodian || '',
+    condition: initialData.condition || 'good',
+    maintenanceSchedule: initialData.maintenanceSchedule || 'annual'
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit({ ...formData, formType: 'KEW.PA-2' });
+  };
+
   return (
     <ModernCard variant="kewpa">
-      <CardHeader className="bg-blue-50 border-b">
+      <CardHeader>
         <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
-              KEW.PA-3: Asset Register
-            </CardTitle>
-            <CardDescription>Master Asset Register (Daftar Induk Aset)</CardDescription>
+          <div className="flex items-center gap-2">
+            <Building2 className="h-6 w-6 text-blue-600" />
+            <div>
+              <CardTitle>KEW.PA-2: Daftar Harta Modal</CardTitle>
+              <CardDescription>Capital Asset Registry - Register capital assets (≥RM1,000)</CardDescription>
+            </div>
           </div>
-          <ModernBadge variant="kewpa">KEW.PA</ModernBadge>
+          <ModernBadge variant="kewpa">Auto-Generated</ModernBadge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6 p-6">
-        {/* Register Information */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="register-number">Register Number</Label>
-            <Input id="register-number" placeholder="AR-2025-001" defaultValue={initialData?.registerNumber} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="register-date">Register Date</Label>
-            <Input type="date" id="register-date" defaultValue={initialData?.registerDate} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="financial-year">Financial Year</Label>
-            <Select defaultValue={initialData?.financialYear}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="2025">2025</SelectItem>
-                <SelectItem value="2024">2024</SelectItem>
-                <SelectItem value="2023">2023</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Asset Financial Information */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-blue-600" />
-            Financial Information
-          </h3>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="acquisition-cost">Acquisition Cost (RM)</Label>
-              <Input type="number" step="0.01" id="acquisition-cost" placeholder="0.00" defaultValue={initialData?.acquisitionCost} />
+              <Label htmlFor="nationalCode">National Asset Code *</Label>
+              <Input
+                id="nationalCode"
+                value={formData.nationalCode}
+                onChange={(e) => setFormData({...formData, nationalCode: e.target.value})}
+                placeholder="e.g., NA2025001"
+                required
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="current-value">Current Book Value (RM)</Label>
-              <Input type="number" step="0.01" id="current-value" placeholder="0.00" defaultValue={initialData?.currentValue} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="accumulated-depreciation">Accumulated Depreciation (RM)</Label>
-              <Input type="number" step="0.01" id="accumulated-depreciation" placeholder="0.00" defaultValue={initialData?.accumulatedDepreciation} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="insurance-value">Insurance Value (RM)</Label>
-              <Input type="number" step="0.01" id="insurance-value" placeholder="0.00" defaultValue={initialData?.insuranceValue} />
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Asset Status */}
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg">Asset Status & History</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="current-status">Current Status</Label>
-              <Select defaultValue={initialData?.currentStatus}>
+              <Label htmlFor="assetCategory">Asset Category *</Label>
+              <Select value={formData.assetCategory} onValueChange={(value) => setFormData({...formData, assetCategory: value})}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="maintenance">Under Maintenance</SelectItem>
-                  <SelectItem value="storage">In Storage</SelectItem>
-                  <SelectItem value="disposed">Disposed</SelectItem>
+                  <SelectItem value="furniture">Furniture & Fittings</SelectItem>
+                  <SelectItem value="equipment">Equipment</SelectItem>
+                  <SelectItem value="vehicle">Vehicle</SelectItem>
+                  <SelectItem value="computer">Computer Equipment</SelectItem>
+                  <SelectItem value="building">Building & Infrastructure</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="last-inspection">Last Inspection Date</Label>
-              <Input type="date" id="last-inspection" defaultValue={initialData?.lastInspection} />
+              <Label htmlFor="originalValue">Original Value (RM) *</Label>
+              <Input
+                id="originalValue"
+                type="number"
+                step="0.01"
+                value={formData.originalValue}
+                onChange={(e) => setFormData({...formData, originalValue: e.target.value})}
+                required
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="next-inspection">Next Inspection Due</Label>
-              <Input type="date" id="next-inspection" defaultValue={initialData?.nextInspection} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="warranty-expiry">Warranty Expiry</Label>
-              <Input type="date" id="warranty-expiry" defaultValue={initialData?.warrantyExpiry} />
+              <Label htmlFor="acquisitionDate">Acquisition Date *</Label>
+              <Input
+                id="acquisitionDate"
+                type="date"
+                value={formData.acquisitionDate}
+                onChange={(e) => setFormData({...formData, acquisitionDate: e.target.value})}
+                required
+              />
             </div>
           </div>
-        </div>
 
-        <div className="flex gap-4 pt-4">
-          <Button onClick={() => onSubmit({})} className="bg-blue-600 hover:bg-blue-700">
-            <CheckCircle className="h-4 w-4 mr-2" />
-            Update Register
-          </Button>
-          <Button variant="outline">Export Register</Button>
-          <Button variant="outline">Generate Report</Button>
-        </div>
+          <div className="flex gap-4 pt-4">
+            <ModernButton type="submit" variant="kewpa" className="flex-1">
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Register Asset
+            </ModernButton>
+            <Button type="button" variant="outline">
+              <Print className="h-4 w-4 mr-2" />
+              Print Certificate
+            </Button>
+          </div>
+        </form>
       </CardContent>
     </ModernCard>
   );
-}
+};
 
-// Export all form components
+// KEW.PA-3: Low-Value Asset Registry
+const KEWPAForm3: React.FC<FormProps> = ({ onSubmit, initialData = {} }) => {
+  const [formData, setFormData] = useState({
+    nationalCode: initialData.nationalCode || '',
+    assetType: initialData.assetType || '',
+    description: initialData.description || '',
+    acquisitionPrice: initialData.acquisitionPrice || '',
+    quantity: initialData.quantity || '',
+    totalValue: initialData.totalValue || '',
+    supplier: initialData.supplier || '',
+    acquisitionDate: initialData.acquisitionDate || '',
+    location: initialData.location || '',
+    custodian: initialData.custodian || ''
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit({ ...formData, formType: 'KEW.PA-3' });
+  };
+
+  return (
+    <ModernCard variant="kewpa">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Package className="h-6 w-6 text-blue-600" />
+            <div>
+              <CardTitle>KEW.PA-3: Daftar Aset Alih Bernilai Rendah</CardTitle>
+              <CardDescription>Low-Value Asset Registry - Register assets &lt;RM1,000</CardDescription>
+            </div>
+          </div>
+          <ModernBadge variant="kewpa">Auto-Generated</ModernBadge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="nationalCode">National Asset Code *</Label>
+              <Input
+                id="nationalCode"
+                value={formData.nationalCode}
+                onChange={(e) => setFormData({...formData, nationalCode: e.target.value})}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="assetType">Asset Type *</Label>
+              <Input
+                id="assetType"
+                value={formData.assetType}
+                onChange={(e) => setFormData({...formData, assetType: e.target.value})}
+                required
+              />
+            </div>
+            <div className="space-y-2 col-span-full">
+              <Label htmlFor="description">Description *</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="quantity">Quantity *</Label>
+              <Input
+                id="quantity"
+                type="number"
+                value={formData.quantity}
+                onChange={(e) => setFormData({...formData, quantity: e.target.value})}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="acquisitionPrice">Unit Price (RM) *</Label>
+              <Input
+                id="acquisitionPrice"
+                type="number"
+                step="0.01"
+                value={formData.acquisitionPrice}
+                onChange={(e) => setFormData({...formData, acquisitionPrice: e.target.value})}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-4 pt-4">
+            <ModernButton type="submit" variant="kewpa" className="flex-1">
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Register Low-Value Asset
+            </ModernButton>
+            <Button type="button" variant="outline">
+              <Print className="h-4 w-4 mr-2" />
+              Print
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </ModernCard>
+  );
+};
+
 export const KEWPAFormTemplates = {
   'KEW.PA-1': KEWPAForm1,
   'KEW.PA-2': KEWPAForm2,
-  'KEW.PA-3': KEWPAForm3,
+  'KEW.PA-3': KEWPAForm3
 };

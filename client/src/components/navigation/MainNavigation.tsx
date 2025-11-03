@@ -21,7 +21,8 @@ import {
   Globe,
   Eye,
   UserCog,
-  HelpCircle
+  HelpCircle,
+  Workflow // Import Workflow icon
 } from "lucide-react";
 import { ThemeToggle } from '../ui/theme-toggle';
 
@@ -129,15 +130,41 @@ const navigationItems: NavItem[] = [
     section: "main"
   },
 
-  // Info-T Integration
+  // Form Management Section
+  {
+    icon: FileText,
+    label: "Form Templates",
+    href: "/form-templates",
+    section: "forms",
+    description: "KEW.PA and KEW.PS form templates"
+  },
+  {
+    icon: Workflow,
+    label: "Form Workflow",
+    href: "/form-workflow",
+    section: "forms",
+    description: "Approval workflows and tracking"
+  },
   {
     icon: Globe,
-    label: "Info-T Integration",
-    href: "/info-t-integration",
-    section: "integration",
+    label: "Forms & Integration",
+    href: "/forms-integration",
+    section: "forms",
     badge: "NEW",
-    badgeColor: "green"
+    badgeColor: "green",
+    description: "System integration and compliance"
   },
+
+  // Info-T Integration
+  // Removed Info-T Integration as Forms & Integration covers similar aspects
+  // {
+  //   icon: Globe,
+  //   label: "Info-T Integration",
+  //   href: "/info-t-integration",
+  //   section: "integration",
+  //   badge: "NEW",
+  //   badgeColor: "green"
+  // },
 
   // Admin Section
   {
@@ -194,6 +221,7 @@ export function MainNavigation() {
       main: "Main Navigation",
       kewpa: "KEW.PA - Asset Management",
       kewps: "KEW.PS - Store Management",
+      forms: "Forms Management", // Updated section label
       integration: "System Integration",
       admin: "Administration",
       support: "Help & Support"
@@ -206,6 +234,7 @@ export function MainNavigation() {
       main: LayoutDashboard,
       kewpa: Building2,
       kewps: Package,
+      forms: FileText, // Updated icon for forms section
       integration: Globe,
       admin: Shield,
       support: HelpCircle
