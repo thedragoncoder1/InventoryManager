@@ -4,13 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Building2, QrCode, FileText, Eye } from "lucide-react";
 import { Asset } from "@shared/schema";
 
-interface InfoTAssetCardProps {
+interface GVetAssetCardProps {
   asset: Asset;
   onViewDetails: (id: number) => void;
   onScanQR: (assetTag: string) => void;
 }
 
-export default function InfoTAssetCard({ asset, onViewDetails, onScanQR }: InfoTAssetCardProps) {
+export default function GVetAssetCard({ asset, onViewDetails, onScanQR }: GVetAssetCardProps) {
   return (
     <Card className="hover:shadow-md transition-shadow border-blue-200">
       <CardHeader className="pb-3">

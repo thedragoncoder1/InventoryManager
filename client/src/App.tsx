@@ -34,7 +34,7 @@ import StoreManagementKEWPS from './pages/StoreManagementKEWPS';
 import InventoryManagement from './pages/InventoryManagement';
 
 // Integration Modules
-import InfoTAsetIntegration from './pages/InfoTAsetIntegration';
+import GVetAssetIntegration from './pages/InfoTAsetIntegration';
 import FormsIntegration from './pages/FormsIntegration';
 
 // Enhanced Form System Routes (Added based on changes)
@@ -133,7 +133,7 @@ function App() {
                       <Route path="inventory-management" element={<InventoryManagement />} />
 
                       {/* Integration Routes */}
-                      <Route path="info-t-integration" element={<InfoTAsetIntegration />} />
+                      <Route path="gvet-integration" element={<GVetAssetIntegration />} />
                       <Route path="forms-integration" element={<FormsIntegration />} />
 
                       {/* Enhanced Form System Routes (Added based on changes) */}
@@ -174,9 +174,9 @@ function App() {
                   <div className="container mx-auto px-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
                       <div>
-                        <h3 className="font-semibold mb-2 text-blue-300">G-Vet Asset and iStor SYSTEM</h3>
+                        <h3 className="font-semibold mb-2 text-blue-300">G-VET Asset and iStor SYSTEM</h3>
                         <p className="text-slate-300">Sistem Pengurusan Aset & Stor Kerajaan</p>
-                        <p className="text-slate-300">KEW.PA • KEW.PS • Info-T</p>
+                        <p className="text-slate-300">KEW.PA • KEW.PS</p>
                       </div>
                       <div>
                         <h3 className="font-semibold mb-2 text-green-300">Jabatan Perkhidmatan Veterinar</h3>

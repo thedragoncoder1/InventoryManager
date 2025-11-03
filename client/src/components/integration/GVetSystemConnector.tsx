@@ -29,11 +29,11 @@ interface SystemStatus {
 export default function GVetSystemConnector() {
   const [systems, setSystems] = useState<SystemStatus[]>([
     {
-      name: 'Info-T Asset System',
+      name: 'G-VET Asset System',
       status: 'connected',
       lastSync: new Date().toLocaleTimeString(),
       dataCount: 1247,
-      description: 'Government asset management system connectivity',
+      description: 'Government asset management with KEW.PA compliance',
       icon: <Database className="h-5 w-5" />,
       color: 'blue'
     },
@@ -166,9 +166,9 @@ export default function GVetSystemConnector() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-indigo-800">G-Vet Asset and iStor Integration Hub</CardTitle>
+              <CardTitle className="text-indigo-800">G-VET Asset and iStor Integration Hub</CardTitle>
               <CardDescription className="text-indigo-600">
-                Centralized connectivity management for Info-T Asset, iStor, and G-Vet systems
+                Centralized connectivity management for G-VET Asset, iStor, and government compliance systems
               </CardDescription>
             </div>
             <div className="text-right">
@@ -281,7 +281,7 @@ export default function GVetSystemConnector() {
           <CheckCircle className="h-4 w-4 text-green-600" />
           <AlertTitle className="text-green-800">All G-Vet Systems Connected</AlertTitle>
           <AlertDescription className="text-green-700">
-            Info-T Asset system, iStor inventory system, and all G-Vet components are successfully integrated and operational.
+            G-VET Asset system, iStor inventory system, and all government compliance components are successfully integrated and operational.
           </AlertDescription>
         </Alert>
       ) : (
@@ -289,7 +289,7 @@ export default function GVetSystemConnector() {
           <AlertCircle className="h-4 w-4 text-orange-600" />
           <AlertTitle className="text-orange-800">System Integration Check Required</AlertTitle>
           <AlertDescription className="text-orange-700">
-            Some G-Vet systems may require attention. Please check connectivity status and resolve any issues.
+            Some G-VET systems may require attention. Please check connectivity status and resolve any issues.
           </AlertDescription>
         </Alert>
       )}

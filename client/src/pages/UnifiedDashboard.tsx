@@ -236,7 +236,7 @@ export default function UnifiedDashboard() {
             <div className="flex items-center gap-4 mt-3">
               <span className="px-3 py-1 bg-blue-600/80 rounded-full text-sm font-medium">📋 KEW.PA Framework</span>
               <span className="px-3 py-1 bg-green-600/80 rounded-full text-sm font-medium">🏪 KEW.PS Framework</span>
-              <span className="px-3 py-1 bg-amber-600/80 rounded-full text-sm font-medium">💼 Info-T Integration</span>
+              <span className="px-3 py-1 bg-amber-600/80 rounded-full text-sm font-medium">💼 Government Framework</span>
             </div>
           </div>
           <div className="text-right">

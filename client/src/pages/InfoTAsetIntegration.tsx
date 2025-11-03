@@ -8,11 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Search, FileText, Database, Scan, BarChart3, Settings, RefreshCw, AlertCircle, CheckCircle, Package } from "lucide-react";
 import { Asset, InventoryItem } from "@shared/schema";
-import InfoTAssetCard from "@/components/InfoTAssetCard";
-import IStorInventoryCard from "@/components/IStorInventoryCard";
+import GVetAssetCard from "@/components/kewpa/InfoTAssetCard";
+import IStorInventoryCard from "@/components/kewps/IStorInventoryCard";
 import { useToast } from "@/hooks/use-toast";
 
-export default function InfoTAsetIntegration() {
+export default function GVetAssetIntegration() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedTab, setSelectedTab] = useState("overview");
   const [syncStatus, setSyncStatus] = useState<'syncing' | 'synced' | 'error'>('synced');
@@ -114,10 +114,10 @@ export default function InfoTAsetIntegration() {
             <Database className="h-8 w-8 text-blue-600" />
             <div>
               <h1 className="text-3xl font-bold text-gray-900">
-                Info-T Aset & iStor Integration
+                G-VET Asset & iStor Integration
               </h1>
               <p className="text-gray-600 mt-1">
-                Unified Asset and Store Information Management System
+                Unified Government Asset and Store Management System
               </p>
             </div>
           </div>
@@ -153,7 +153,7 @@ export default function InfoTAsetIntegration() {
             </TabsTrigger>
             <TabsTrigger value="assets" className="flex items-center gap-2">
               <Database className="h-4 w-4" />
-              Info-T Aset
+              G-VET Asset
             </TabsTrigger>
             <TabsTrigger value="store" className="flex items-center gap-2">
               <FileText className="h-4 w-4" />
@@ -255,9 +255,9 @@ export default function InfoTAsetIntegration() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-blue-700">Info-T Aset Management</CardTitle>
+                      <CardTitle className="text-blue-700">G-VET Asset Management</CardTitle>
                       <CardDescription>
-                        Fixed asset information and tracking with KEW.PA compliance
+                        Government fixed asset information and tracking with KEW.PA compliance
                       </CardDescription>
                     </div>
                     <Button
@@ -274,7 +274,7 @@ export default function InfoTAsetIntegration() {
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredAssets.slice(0, 12).map((asset) => (
-                      <InfoTAssetCard
+                      <GVetAssetCard
                         key={asset.id}
                         asset={asset}
                         onViewDetails={handleViewAssetDetails}
@@ -347,7 +347,7 @@ export default function InfoTAsetIntegration() {
                     <div>
                       <CardTitle>G-VET System Integration Status</CardTitle>
                       <CardDescription>
-                        Real-time monitoring of Info-T Asset, iStor, G-VET Asset & iSTOR, KEW.PA, and KEW.PS connections
+                        Real-time monitoring of G-VET Asset, iStor, KEW.PA, and KEW.PS system connections
                       </CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
@@ -366,7 +366,7 @@ export default function InfoTAsetIntegration() {
                       <Card className="border-blue-200 bg-blue-50">
                         <CardHeader className="pb-3">
                           <div className="flex items-center justify-between">
-                            <CardTitle className="text-lg text-blue-700">Info-T Asset ↔ G-VET</CardTitle>
+                            <CardTitle className="text-lg text-blue-700">G-VET Asset System</CardTitle>
                             <CheckCircle className="h-5 w-5 text-green-500" />
                           </div>
                         </CardHeader>
@@ -374,7 +374,7 @@ export default function InfoTAsetIntegration() {
                           <div className="space-y-3">
                             <Badge className="bg-green-100 text-green-800">Connected</Badge>
                             <p className="text-sm text-gray-600">
-                              Asset data synchronized with G-VET Asset system and KEW.PA framework
+                              Government asset management with KEW.PA framework compliance
                             </p>
                             <div className="text-xs text-gray-500">
                               Last sync: {new Date().toLocaleTimeString()}
@@ -389,7 +389,7 @@ export default function InfoTAsetIntegration() {
                       <Card className="border-green-200 bg-green-50">
                         <CardHeader className="pb-3">
                           <div className="flex items-center justify-between">
-                            <CardTitle className="text-lg text-green-700">iStor ↔ G-VET</CardTitle>
+                            <CardTitle className="text-lg text-green-700">iStor System</CardTitle>
                             <CheckCircle className="h-5 w-5 text-green-500" />
                           </div>
                         </CardHeader>
@@ -397,7 +397,7 @@ export default function InfoTAsetIntegration() {
                           <div className="space-y-3">
                             <Badge className="bg-green-100 text-green-800">Connected</Badge>
                             <p className="text-sm text-gray-600">
-                              Store inventory integrated with G-VET iSTOR and KEW.PS management
+                              Government store inventory with KEW.PS framework compliance
                             </p>
                             <div className="text-xs text-gray-500">
                               Last sync: {new Date().toLocaleTimeString()}
