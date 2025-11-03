@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; // Added useState and useEffect based on the provided original code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './components/ui/theme-provider';
@@ -21,9 +21,11 @@ import KEWPSDashboard from './pages/KEWPSDashboard';
 
 // KEW.PA Modules
 import AssetRegistrationKEWPA from './pages/AssetRegistrationKEWPA';
-import AssetInspection from './pages/AssetInspection';
-import AssetMaintenance from './pages/AssetMaintenance';
-import AssetMovement from './pages/AssetMovement';
+// Original imports for KEW.PA modules were slightly different, adjusted to match the provided changes snippet format
+import AssetInspection from "@/pages/AssetInspection"; // Adjusted path based on changes
+import AssetMaintenance from "@/pages/AssetMaintenance"; // Adjusted path based on changes
+import AssetManagement from "@/pages/AssetManagement"; // Added based on changes
+import AssetMovement from "@/pages/AssetMovement"; // Adjusted path based on changes
 import AssetVerification from './pages/AssetVerification';
 import AssetSearch from './pages/AssetSearch';
 
@@ -34,6 +36,10 @@ import InventoryManagement from './pages/InventoryManagement';
 // Integration Modules
 import InfoTAsetIntegration from './pages/InfoTAsetIntegration';
 import FormsIntegration from './pages/FormsIntegration';
+
+// Enhanced Form System Routes (Added based on changes)
+import FormTemplates from "@/pages/FormTemplates";
+import UnifiedFormWorkflow from "@/pages/UnifiedFormWorkflow";
 
 // Administration
 import ITAdminPanel from './pages/ITAdminPanel';
@@ -54,7 +60,6 @@ import ReportsAnalytics from './pages/ReportsAnalytics';
 
 // Visitor Access
 import VisitorDashboard from './pages/VisitorDashboard';
-import ComprehensiveAssetManagement from './pages/ComprehensiveAssetManagement';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -110,9 +115,11 @@ function App() {
                       {/* KEW.PA Framework Routes */}
                       <Route path="kewpa" element={<KEWPADashboard />} />
                       <Route path="asset-registration-kewpa" element={<AssetRegistrationKEWPA />} />
-                      <Route path="asset-inspection" element={<AssetInspection />} />
-                      <Route path="asset-maintenance" element={<AssetMaintenance />} />
-                      <Route path="asset-movement" element={<AssetMovement />} />
+                      {/* KEW.PA asset routes adjusted based on the changes snippet */}
+                      <Route path="/asset-inspection" element={<AssetInspection />} />
+                      <Route path="/asset-maintenance" element={<AssetMaintenance />} />
+                      <Route path="/asset-management" element={<AssetManagement />} />
+                      <Route path="/asset-movement" element={<AssetMovement />} />
                       <Route path="asset-verification" element={<AssetVerification />} />
                       <Route path="asset-search" element={<AssetSearch />} />
 
@@ -124,6 +131,10 @@ function App() {
                       {/* Integration Routes */}
                       <Route path="info-t-integration" element={<InfoTAsetIntegration />} />
                       <Route path="forms-integration" element={<FormsIntegration />} />
+
+                      {/* Enhanced Form System Routes (Added based on changes) */}
+                      <Route path="/form-templates" element={<FormTemplates />} />
+                      <Route path="/form-workflow" element={<UnifiedFormWorkflow />} />
 
                       {/* Shared System Routes */}
                       <Route path="assets" element={<Assets />} />
@@ -144,7 +155,6 @@ function App() {
 
                       {/* Visitor Routes */}
                       <Route path="visitor" element={<VisitorDashboard />} />
-                      <Route path="/comprehensive-asset-management" element={<ComprehensiveAssetManagement />} />
                     </Route>
                   </Routes>
                 </div>
